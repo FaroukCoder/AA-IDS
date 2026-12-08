@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-08 20:44",
+  "date": "2026-12-09 00:11",
   "n_ips": 300,
   "n_with_data": 291,
   "n_whois_ok": 291,
@@ -11,6 +11,15 @@
     "ci95": [
       0.0019,
       0.0247
+    ]
+  },
+  "false_taint_rate_all_ips": {
+    "rate": 0.0067,
+    "k": 2,
+    "n": 300,
+    "ci95": [
+      0.0018,
+      0.024
     ]
   },
   "false_taint_rate_whois_only": {

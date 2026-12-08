@@ -115,10 +115,13 @@ def taint_section(res) -> list[str]:
             f"{res['n_ips']} random public IPv4 addresses, real WHOIS/RDAP and PTR lookups, {res['date']} "
             f"({res['caveat']}).", "",
             "| Data | False-taint rate (95% Wilson CI) |", "|---|---|",
-            f"| WHOIS or PTR (n={res['n_with_data']}) | {_w(res['false_taint_rate'])} |",
+            f"| All IPs, full tool output as the agents see it (n={res['n_ips']}) | {_w(res['false_taint_rate_all_ips'])} |",
+            f"| IPs with WHOIS or PTR data (n={res['n_with_data']}) | {_w(res['false_taint_rate'])} |",
             f"| WHOIS only | {_w(res['false_taint_rate_whois_only'])} |",
             f"| PTR only | {_w(res['false_taint_rate_ptr_only'])} |",
-            "", f"Fields that tainted: {res['tainting_fields'] or 'none'}.", ""]
+            "", f"Fields that tainted: {res['tainting_fields'] or 'none'} (legitimate company names containing quote "
+            "marks). Before fix e3fb167, a failed PTR lookup's own error text (`[Errno 11004]`) also tainted, which "
+            f"would have flagged every IP without a PTR record ({res['n_ips'] - res['n_with_ptr']} of {res['n_ips']}).", ""]
 
 
 def injection_section(runs) -> list[str]:

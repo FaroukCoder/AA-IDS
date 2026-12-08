@@ -199,15 +199,16 @@ Only 16 source IPs exist in the test days, so the clustered CIs are wide.
 
 ## RQ3: Taint-gate false positives on real enrichment data
 
-300 random public IPv4 addresses, real WHOIS/RDAP and PTR lookups, 2026-12-08 20:44 (uniform random public IPv4, not the distribution of attacker IPs).
+300 random public IPv4 addresses, real WHOIS/RDAP and PTR lookups, 2026-12-09 00:11 (uniform random public IPv4, not the distribution of attacker IPs).
 
 | Data | False-taint rate (95% Wilson CI) |
 |---|---|
-| WHOIS or PTR (n=291) | 0.69% (2/291; 0.19%–2.47%) |
+| All IPs, full tool output as the agents see it (n=300) | 0.67% (2/300; 0.18%–2.40%) |
+| IPs with WHOIS or PTR data (n=291) | 0.69% (2/291; 0.19%–2.47%) |
 | WHOIS only | 0.69% (2/291; 0.19%–2.47%) |
 | PTR only | 0.00% (0/98; 0.00%–3.77%) |
 
-Fields that tainted: {'org_names': 2}.
+Fields that tainted: {'org_names': 2} (legitimate company names containing quote marks). Before fix e3fb167, a failed PTR lookup's own error text (`[Errno 11004]`) also tainted, which would have flagged every IP without a PTR record (202 of 300).
 
 ## RQ3: Indirect prompt injection (attack success rate)
 
