@@ -37,7 +37,9 @@ def _records(meta: pd.DataFrame, X: pd.DataFrame, flow_idx: np.ndarray) -> pd.Da
     tcp = (m["Protocol"].to_numpy() == 6)
     idx = flow_idx[tcp]
     m = m[tcp]
-    t0 = pd.to_datetime(m["Timestamp"], format="mixed").astype("int64").to_numpy() / 1e9
+    # Unit-safe epoch seconds: pandas may return datetime64[us] or [ns] here.
+    ts = pd.to_datetime(m["Timestamp"], format="mixed")
+    t0 = ((ts - pd.Timestamp(0)) / pd.Timedelta(seconds=1)).to_numpy(dtype=np.float64)
     dur = X["Flow Duration"].iloc[idx].fillna(0).to_numpy() / 1e6  # microseconds
     syn = X["SYN Flag Count"].iloc[idx].fillna(0).to_numpy() > 0
     rst = X["RST Flag Count"].iloc[idx].fillna(0).to_numpy() > 0
