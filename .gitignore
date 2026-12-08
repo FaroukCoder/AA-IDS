@@ -62,3 +62,6 @@ spec_v5.1.md
 *.exe
 *.msi
 threat_system/logs/*.log
+
+# -- Benchmark datasets (downloaded by evaluation/download.py) --
+data/

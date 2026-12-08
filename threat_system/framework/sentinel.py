@@ -23,6 +23,9 @@ _HIGH_SIGNAL_PORTS = frozenset([
 ])
 
 
+_FAILED_STATUSES = frozenset({"SYN", "FAILED", "RESET", "RST", "FIN"})
+
+
 def _prioritized_ports(ports: list[int], limit: int = 20) -> list[int]:
     """Return up to `limit` ports, high-signal ones first."""
     priority = [p for p in ports if p in _HIGH_SIGNAL_PORTS]
@@ -96,7 +99,98 @@ class Sentinel:
 
         return events
 
-    def _port_scan_rule(
+    # ── O(n) two-pointer rule evaluation ────────────────────────────────────
+    # The *_ref rules below rescan the window from every record: O(n²) per IP,
+    # which stalls on real traffic (a DoS source sends 10⁵+ records). When all
+    # timestamps parse and are non-decreasing, each window end only moves
+    # forward, so one pass suffices. Output is identical to the reference rules
+    # (proved by tests/test_sentinel_fast.py); otherwise we fall back to them.
+
+    @staticmethod
+    def _monotonic_ts(records: list[dict]) -> list[float] | None:
+        ts: list[float] = []
+        for r in records:
+            t = Sentinel._ts(r)
+            if t is None or (ts and t < ts[-1]):
+                return None
+            ts.append(t)
+        return ts
+
+    @staticmethod
+    def _window_ends(ts: list[float], window_s: float) -> list[int]:
+        """ends[i] = first j > i with ts[j] - ts[i] > window_s (exclusive end)."""
+        ends, j, n = [], 0, len(ts)
+        for i in range(n):
+            j = max(j, i + 1)
+            while j < n and ts[j] - ts[i] <= window_s:
+                j += 1
+            ends.append(j)
+        return ends
+
+    def _port_scan_rule(self, ip: str, records: list[dict], next_id) -> Event | None:
+        ts = self._monotonic_ts(records)
+        if ts is None:
+            return self._port_scan_rule_ref(ip, records, next_id)
+        window_s, threshold = 10.0, 10
+        ports = [_safe_int(r.get("dst_port", 0)) for r in records]
+        ends = self._window_ends(ts, window_s)
+        counts: dict[int, int] = defaultdict(int)
+        best_ports: list[int] = []
+        best_window = 0.0
+        hi = 0  # records[lo:hi] currently counted
+        for i, end in enumerate(ends):
+            while hi < end:
+                counts[ports[hi]] += 1
+                hi += 1
+            if len(counts) > threshold and len(counts) > len(best_ports):
+                best_ports = sorted(counts)
+                last_t = ts[end - 1]
+                best_window = last_t - ts[i] if last_t > ts[i] else 1.0
+            counts[ports[i]] -= 1
+            if counts[ports[i]] == 0:
+                del counts[ports[i]]
+        if len(best_ports) > threshold:
+            return Event(
+                event_id=next_id(), src_ip=ip, event_type="port_scan",
+                ports_targeted=_prioritized_ports(best_ports),
+                frequency=len(best_ports), time_window_s=round(best_window, 1),
+                severity="high",
+            )
+        return None
+
+    def _traffic_spike_rule(self, ip: str, records: list[dict], next_id) -> Event | None:
+        ts = self._monotonic_ts(records)
+        if ts is None:
+            return self._traffic_spike_rule_ref(ip, records, next_id)
+        window_s, threshold = 10.0, 100
+        for i, end in enumerate(self._window_ends(ts, window_s)):
+            if end - i > threshold:
+                return Event(
+                    event_id=next_id(), src_ip=ip, event_type="traffic_spike",
+                    ports_targeted=[], frequency=end - i,
+                    time_window_s=window_s, severity="high",
+                )
+        return None
+
+    def _failed_conn_rule(self, ip: str, records: list[dict], next_id) -> Event | None:
+        failed = [r for r in records if str(r.get("status", "")).upper() in _FAILED_STATUSES]
+        ts = self._monotonic_ts(failed)
+        if ts is None:
+            return self._failed_conn_rule_ref(ip, records, next_id)
+        window_s, threshold = 30.0, 20
+        for i, end in enumerate(self._window_ends(ts, window_s)):
+            if end - i > threshold:
+                ports_seen = {_safe_int(r.get("dst_port", 0)) for r in failed[i:end]}
+                return Event(
+                    event_id=next_id(), src_ip=ip, event_type="failed_connections",
+                    ports_targeted=sorted(ports_seen)[:20], frequency=end - i,
+                    time_window_s=window_s, severity="medium",
+                )
+        return None
+
+    # ── Reference rules (original O(n²) semantics; fallback for unsorted input) ──
+
+    def _port_scan_rule_ref(
         self, ip: str, records: list[dict], next_id
     ) -> Event | None:
         window_s = 10.0
@@ -136,7 +230,7 @@ class Sentinel:
             )
         return None
 
-    def _traffic_spike_rule(
+    def _traffic_spike_rule_ref(
         self, ip: str, records: list[dict], next_id
     ) -> Event | None:
         window_s = 10.0
@@ -166,15 +260,14 @@ class Sentinel:
                 )
         return None
 
-    def _failed_conn_rule(
+    def _failed_conn_rule_ref(
         self, ip: str, records: list[dict], next_id
     ) -> Event | None:
         window_s = 30.0
         threshold = 20
-        failed_statuses = {"SYN", "FAILED", "RESET", "RST", "FIN"}
 
         failed = [
-            r for r in records if str(r.get("status", "")).upper() in failed_statuses
+            r for r in records if str(r.get("status", "")).upper() in _FAILED_STATUSES
         ]
 
         for i, rec in enumerate(failed):

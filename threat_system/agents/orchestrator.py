@@ -14,6 +14,20 @@ from ..framework.registry import get_registry
 from ..config.settings import settings
 
 
+VALID_ACTIONS = frozenset({"block_ip", "alert_admin", "log_only", "escalate_human"})
+
+
+def _parse_confidence(raw) -> float:
+    """LLM confidence -> [0, 1]; anything unparseable or non-finite -> 0.0 (escalates)."""
+    try:
+        c = float(raw)
+    except (TypeError, ValueError):
+        return 0.0
+    if c != c or c in (float("inf"), float("-inf")):  # NaN/inf
+        return 0.0
+    return min(max(c, 0.0), 1.0)
+
+
 def _load_prompt(name: str) -> str:
     path = os.path.join(
         os.path.dirname(os.path.dirname(__file__)), "prompts", f"{name}.txt"
@@ -151,17 +165,18 @@ class OrchestratorAgent(BaseAgent):
                 auto_escalated=True,
             )
 
+        action = verdict.get("recommended_action", "log_only")
         result = InvestigatorResult(
-            classification=verdict.get("classification", "unknown"),
-            confidence=float(verdict.get("confidence", 0.0)),
-            technique=verdict.get("technique", ""),
-            agents_invoked=verdict.get("agents_invoked", parallel_agents + sequential_agents),
-            reasoning=verdict.get("reasoning", ""),
-            recommended_action=verdict.get("recommended_action", "log_only"),
+            classification=str(verdict.get("classification", "unknown")),
+            confidence=_parse_confidence(verdict.get("confidence")),
+            technique=str(verdict.get("technique", "")),
+            agents_invoked=parallel_agents + sequential_agents,
+            reasoning=str(verdict.get("reasoning", "")),
+            recommended_action=action if action in VALID_ACTIONS else "escalate_human",
         )
 
-        # Auto-escalate if confidence is below threshold.
-        if result.confidence < settings.min_confidence_to_act:
+        # Fail safe: low/unparseable confidence or an unknown action -> human.
+        if result.confidence < settings.min_confidence_to_act or action not in VALID_ACTIONS:
             result.auto_escalated = True
             result.recommended_action = "escalate_human"
 
