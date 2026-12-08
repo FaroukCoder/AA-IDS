@@ -87,6 +87,20 @@ class PolicyAgent:
                 policy_file=self._policy_file,
             )
 
+        # Taint gate: enrichment data contained instruction-like text, so the LLM
+        # verdict may be attacker-steered. It may raise an alert but never silence one.
+        if result.injection_signals and (
+            original_action == "log_only" or result.classification == "benign"
+        ):
+            final = "escalate_human" if "escalate_human" in allowed else allowed[0]
+            return PolicyResult(
+                decision="ESCALATE",
+                original_action=original_action,
+                final_action=final,
+                reason=f"possible prompt injection in enrichment data: {result.injection_signals[:3]}",
+                policy_file=self._policy_file,
+            )
+
         if SEVERITY_ORDER.get(event.severity, 0) > SEVERITY_ORDER.get(require_human_above, 99):
             final = "escalate_human"
             if final not in allowed:

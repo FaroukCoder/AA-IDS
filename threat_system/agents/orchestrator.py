@@ -9,7 +9,7 @@ _CTRL_RE = re.compile(r"[\x00-\x1f\x7f\n\r]")
 
 from ..framework.base_agent import BaseAgent
 from ..framework.models import Event, AgentReport, InvestigatorResult
-from ..framework import llm_client
+from ..framework import llm_client, untrusted
 from ..framework.registry import get_registry
 from ..config.settings import settings
 
@@ -145,7 +145,7 @@ class OrchestratorAgent(BaseAgent):
         # Pass 2 — Synthesis: LLM synthesizes all AgentReports into final verdict.
         synthesis_prompt = _load_prompt("orchestrator_synthesis").format(
             event=json.dumps(_event_for_prompt(event)),
-            agent_reports=json.dumps([r.findings for r in reports]),
+            agent_reports=untrusted.wrap([r.findings for r in reports]),
             fallback_agents=json.dumps([r.agent_name for r in reports if r.fallback]),
         )
         synthesis_system = (
@@ -153,7 +153,7 @@ class OrchestratorAgent(BaseAgent):
             "Respond with valid JSON only. No prose. No markdown fences."
         )
         try:
-            verdict = llm_client.call(system=synthesis_system, user=synthesis_prompt)
+            verdict = llm_client.call(system=untrusted.system(synthesis_system), user=synthesis_prompt)
         except Exception as e:
             return InvestigatorResult(
                 classification="unknown",
@@ -173,6 +173,7 @@ class OrchestratorAgent(BaseAgent):
             agents_invoked=parallel_agents + sequential_agents,
             reasoning=str(verdict.get("reasoning", "")),
             recommended_action=action if action in VALID_ACTIONS else "escalate_human",
+            injection_signals=[s for r in reports for s in r.injection_signals],
         )
 
         # Fail safe: low/unparseable confidence or an unknown action -> human.
