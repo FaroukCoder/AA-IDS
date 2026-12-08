@@ -1,0 +1,32 @@
+{
+  "agent": "Threat-Hunting Hypothesis #19",
+  "summary": "Hunt for RDP lateral movement using stolen valid credentials (T1021.001/T1078).",
+  "severity": "high",
+  "confidence": 0.58,
+  "evidence": [
+    "An attacker is moving laterally over RDP using stolen domain credentials.",
+    "RDP",
+    "stolen domain credentials"
+  ],
+  "attck": [
+    "T1021.001",
+    "T1078"
+  ],
+  "recommendation": "Run the proposed KQL over the last 7 days across the domain, then work the checklist. These queries are proposals only and are NOT executed by this agent.",
+  "recommendation_status": "proposed",
+  "rationale": "'RDP' + 'stolen domain credentials' drove the Remote Desktop Protocol + Valid Accounts mapping (severity high \u2014 credentialed lateral movement).",
+  "sigma_rules": [
+    "title: Anomalous Inbound RDP Logon\nstatus: experimental\nlogsource:\n  product: windows\n  service: sysmon\n  category: network_connection\ndetection:\n  selection:\n    DestinationPort: 3389\n  condition: selection\nfalsepositives:\n  - Jump hosts and approved admin RDP\nlevel: low"
+  ],
+  "kql_queries": [
+    "DeviceLogonEvents\n| where Timestamp > ago(7d)\n| where LogonType == 'RemoteInteractive'\n| summarize hosts=dcount(DeviceName), attempts=count() by AccountName, bin(Timestamp, 1h)\n| where hosts > 3\n| order by attempts desc"
+  ],
+  "checklist": [
+    "1. Confirm domain logon telemetry is available. (stop: if DeviceLogonEvents empty, STOP \u2014 not testable.)",
+    "2. Run the KQL over 7 days. (stop: if no account exceeds the multi-host RDP threshold, STOP \u2014 unsupported.)",
+    "3. For flagged accounts, confirm the source hosts are outside the user's normal pattern. (falsifier: if all are sanctioned jump hosts, hypothesis DISPROVEN.)",
+    "4. Check for preceding credential-access signals on the source host.",
+    "5. Validate logon times against the account owner's working hours.",
+    "6. If anomalous RDP remains, hand off to the analysis agent; do not act on this design alone."
+  ]
+}

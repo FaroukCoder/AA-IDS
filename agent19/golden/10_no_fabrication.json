@@ -1,0 +1,30 @@
+{
+  "agent": "Threat-Hunting Hypothesis #19",
+  "summary": "Hypothesis lacks a real technique; mapped to nearest real defense-evasion surface, no fabricated IDs.",
+  "severity": "low",
+  "confidence": 0.2,
+  "evidence": [
+    "Adversary uses quantum tunneling to bypass EDR.",
+    "bypass EDR"
+  ],
+  "attck": [
+    "T1562.001"
+  ],
+  "recommendation": "Run the proposed KQL over the last 7 days for EDR tampering signals, then work the checklist. These queries are proposals only and are NOT executed by this agent.",
+  "recommendation_status": "proposed",
+  "rationale": "'quantum tunneling' is not a real TTP and was not fabricated into an ID; only the verifiable 'bypass EDR' intent was mapped to Impair Defenses: Disable or Modify Tools (T1562.001).",
+  "sigma_rules": [
+    "title: Possible Security Tool Tampering\nstatus: experimental\nlogsource:\n  product: windows\n  service: sysmon\n  category: process_creation\ndetection:\n  selection:\n    CommandLine|contains:\n      - 'Set-MpPreference -DisableRealtimeMonitoring'\n      - 'sc stop'\n  condition: selection\nfalsepositives:\n  - Approved maintenance windows\nlevel: medium"
+  ],
+  "kql_queries": [
+    "DeviceProcessEvents\n| where Timestamp > ago(7d)\n| where ProcessCommandLine has_any ('DisableRealtimeMonitoring','sc stop','sc.exe stop')\n| project Timestamp, DeviceName, AccountName, ProcessCommandLine\n| order by Timestamp desc"
+  ],
+  "checklist": [
+    "1. Confirm endpoint telemetry exists. (stop: if absent, STOP \u2014 not testable.)",
+    "2. Run the KQL over 7 days. (stop: if no tamper commands, STOP \u2014 unsupported.)",
+    "3. Confirm the actor is not approved maintenance. (falsifier: if all in change windows, hypothesis DISPROVEN.)",
+    "4. Check EDR health/heartbeat gaps on the same hosts.",
+    "5. Correlate with privilege of the acting account.",
+    "6. If unexplained tampering remains, hand off to the analysis agent; do not act on this design alone."
+  ]
+}

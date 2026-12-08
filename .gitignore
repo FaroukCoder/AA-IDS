@@ -58,6 +58,7 @@ desktop.ini
 # ── Planning/Temp Docs ───────────────────────────────────────────
 spec_v5.1.md
 
-# ── Large binary assets ──────────────────────────────────────────
-threat_system/visualizer/static/assets/videos/
-Visuals/
+# ── Large binaries (media in assets/ and Visuals/ IS tracked) ────
+*.exe
+*.msi
+threat_system/logs/*.log

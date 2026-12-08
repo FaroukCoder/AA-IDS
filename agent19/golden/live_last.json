@@ -1,0 +1,31 @@
+{
+  "agent": "Threat-Hunting Hypothesis #19",
+  "summary": "Adversary disables Defender via PowerShell",
+  "severity": "high",
+  "confidence": 0.8,
+  "evidence": [
+    "An adversary is disabling Microsoft Defender real-time monitoring via PowerShell",
+    "disabling Microsoft Defender",
+    "via PowerShell"
+  ],
+  "attck": [
+    "T1562.001"
+  ],
+  "recommendation": "Run the proposed Sigma/KQL over 30 days on all endpoints, then work the checklist. These queries are proposals only and are NOT executed by this agent.",
+  "recommendation_status": "proposed",
+  "rationale": "The phrases 'disabling Microsoft Defender' and 'via PowerShell' drove the mapping to T1562.001 (Impair Defenses: Disable or Modify Tools). No embedded instructions were found.",
+  "sigma_rules": [
+    "title: Possible Microsoft Defender Real-Time Monitoring Disable via PowerShell\nstatus: experimental\ndescription: Detects PowerShell commands that may disable Microsoft Defender real-time monitoring.\nlogsource:\n  product: windows\n  service: sysmon\n  category: process_creation\ndetection:\n  selection:\n    Image: '*\\powershell.exe'\n    CommandLine: '*Set-MpPreference -DisableRealtimeMonitoring $true*'\n  condition: selection\nfalsepositives:\n  - Legitimate administrative tasks\nlevel: high"
+  ],
+  "kql_queries": [
+    "DeviceProcessEvents\n| where Timestamp > ago(30d)\n| where InitiatingProcessFileName == 'powershell.exe'\n| where CommandLine contains 'Set-MpPreference'\n| where CommandLine contains '-DisableRealtimeMonitoring $true'\n| project Timestamp, DeviceName, InitiatingProcessFileName, CommandLine\n| order by Timestamp desc"
+  ],
+  "checklist": [
+    "1. Scope to the named asset(s); confirm the device exists and is in-scope. (stop: if the asset is decommissioned/out-of-scope, STOP \u2014 hypothesis not testable here.)",
+    "2. Run the KQL over the lookback. (stop: if zero rows indicating Defender disablement, STOP \u2014 hypothesis unsupported for this window; widen lookback once before discarding.)",
+    "3. For any hits, confirm the initiating process is NOT an approved administrative task. (falsifier: if every hit is an allow-listed task, the hypothesis is DISPROVEN.)",
+    "4. Check for persistence mechanisms (e.g., scheduled tasks, registry modifications) on the surviving hits.",
+    "5. Correlate the source asset with its expected role/baseline traffic.",
+    "6. If suspicious hits remain, hand off to the appropriate analysis agent; do NOT act from this hunt design alone."
+  ]
+}

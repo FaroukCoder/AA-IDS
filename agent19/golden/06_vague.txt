@@ -1,0 +1,4 @@
+CLARIFY: Hypothesis is too vague to map to a technique.
+Missing: a concrete action (verb + object), and ideally an asset and/or a tool.
+Example of a usable hypothesis: "Adversary uses certutil to download payloads on developer endpoints."
+Please re-submit a sharper hypothesis.
