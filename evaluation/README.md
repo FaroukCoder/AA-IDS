@@ -70,6 +70,12 @@ Accuracy and weighted F1 are never used as headline numbers, because both hide m
 - The unchanged production rules then run per (source IP, 60 s window). 60 s matches the live cooldown.
 - A window counts as an attack if any of its flows is an attack.
 
+### Calibrated tiers (`calibrated_eval`)
+- The hand-set rules (10 ports / 100 records / 20 failed per window) fire on ~21% of benign Thu–Fri windows: `failed_conn` counts every SYN, so it fires on any busy host. Retuning on the test days would be data snooping.
+- Instead every threshold is chosen on **Wednesday** (a training day): ML is fit on Monday+Tuesday, then rule thresholds (per-rule 1%/3 quantile, union-bounded to ≤1%) and ML window thresholds (≤1% benign-window FPR) are set on Wednesday's benign windows. The model used in the union (RF vs LightGBM) is also picked on Wednesday, by attack-window recall.
+- The window statistics are asserted to reproduce the production `Sentinel` firing exactly before any number is reported.
+- Window-level ML here is trained on Mon+Tue only (Wednesday is held out for calibration), so it is not directly comparable to the flow-level unseen-days result in `ml_cic`, which trains on Mon–Wed.
+
 ### LLM runs are real
 - Calls go to a real model with the response cache disabled.
 - The model is unreachable → the run aborts (pre-flight check).
@@ -108,6 +114,8 @@ python -m evaluation.download          # datasets -> data/ (gitignored), verifie
 python -m evaluation.ml_eval unsw
 python -m evaluation.ml_eval cic
 python -m evaluation.sentinel_eval
+python -m evaluation.calibrated_eval
+python -m evaluation.taint_fp_eval     # with PROMPT_DEFENSE=on; real WHOIS/DNS lookups
 python -m evaluation.injection_eval --tag off   # with PROMPT_DEFENSE=off in the environment
 python -m evaluation.injection_eval --tag on
 python -m evaluation.llm_triage_eval

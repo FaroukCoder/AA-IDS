@@ -67,3 +67,132 @@ Per-class detection rate, LightGBM at the validation threshold (seed 0). For ben
 | Reconnaissance | 3,496 | 3,449 | 98.66% |
 | Shellcode | 378 | 341 | 90.21% |
 | Worms | 44 | 43 | 97.73% |
+
+## RQ1 / RQ4: ML tier on CIC-IDS2017 (corrected)
+
+*CIC-IDS2017 improved (Liu, Engelen et al., CNS 2022); Attempted -> benign*. Run on 2026-12-08, Python 3.11.9, scikit-learn 1.9.1, LightGBM 4.7.0.
+
+### random_70_30
+
+Train 1,469,983 flows, test 629,993 flows (24.07% attacks). Mean ± *seed* std over 5 seeds (model seed + validation split; test set fixed, so this is not a CI; see the clustered bootstrap CIs below). Recall @ fixed FPR picks its operating point on test labels (oracle ROC point, not deployable); the validation-threshold rows are the honest operating point.
+
+| Model | Threshold | Precision | Recall | F1 | FPR | MCC | PR-AUC | Recall @ FPR 1% | Recall @ FPR 0.1% |
+|---|---|---|---|---|---|---|---|---|---|
+| random_forest | 0.5 (default) | 0.9999 ± 0.0000 | 0.9998 ± 0.0000 | 0.9999 ± 0.0000 | 0.0000 ± 0.0000 | 0.9999 ± 0.0000 | 1.0000 ± 0.0000 | 1.0000 ± 0.0000 | 1.0000 ± 0.0000 |
+| random_forest | **validation (1% FPR target)** | 0.9797 ± 0.0004 | 1.0000 ± 0.0000 | **0.9898 ± 0.0002** | 0.0066 ± 0.0001 | 0.9866 ± 0.0003 | | | |
+| lightgbm | 0.5 (default) | 0.9986 ± 0.0014 | 0.9983 ± 0.0022 | 0.9985 ± 0.0018 | 0.0004 ± 0.0004 | 0.9980 ± 0.0024 | 0.9952 ± 0.0050 | 0.9984 ± 0.0022 | 0.7996 ± 0.3998 |
+| lightgbm | **validation (1% FPR target)** | 0.9701 ± 0.0006 | 0.9984 ± 0.0022 | **0.9840 ± 0.0012** | 0.0098 ± 0.0002 | 0.9791 ± 0.0016 | | | |
+
+| Model | F1 95% bootstrap CI (val. threshold, seed 0; resampling unit in brackets) | FPR 95% CI | Latency 1 flow p50 / p95 | Batch throughput | Fit time | Top features |
+|---|---|---|---|---|---|---|
+| random_forest | 0.9858–0.9924 (clustered) | 0.0063–0.0068 | 17.117 / 18.376 ms | 756,097 flows/s | 87.11 s | RST Flag Count, Packet Length Std, Packet Length Variance, Bwd Packet Length Std, Flow Duration |
+| lightgbm | 0.9788–0.9886 (clustered) | 0.0092–0.0104 | 2.303 / 2.613 ms | 412,405 flows/s | 14.18 s | Dst Port, Bwd Init Win Bytes, Flow IAT Min, Fwd Seg Size Min, Fwd IAT Min |
+
+Per-class detection rate, LightGBM at the validation threshold (seed 0). For benign classes this is the false-alarm rate:
+
+| Class | Flows | Detected | Rate |
+|---|---|---|---|
+| BENIGN | 474,770 | 4,113 | 0.87% |
+| BENIGN (attempted) | 3,594 | 545 | 15.16% |
+| Botnet | 221 | 221 | 100.00% |
+| DDoS | 28,543 | 28,543 | 100.00% |
+| DoS GoldenEye | 2,270 | 2,270 | 100.00% |
+| DoS Hulk | 47,540 | 47,540 | 100.00% |
+| DoS Slowhttptest | 522 | 522 | 100.00% |
+| DoS Slowloris | 1,158 | 1,158 | 100.00% |
+| FTP-Patator | 1,192 | 1,192 | 100.00% |
+| Heartbleed | 3 | 3 | 100.00% |
+| Infiltration | 11 | 11 | 100.00% |
+| Infiltration - Portscan | 21,530 | 21,530 | 100.00% |
+| Portscan | 47,720 | 47,719 | 100.00% |
+| SSH-Patator | 888 | 888 | 100.00% |
+| Web Attack - Brute Force | 22 | 22 | 100.00% |
+| Web Attack - SQL Injection | 4 | 4 | 100.00% |
+| Web Attack - XSS | 5 | 5 | 100.00% |
+
+### unseen_days_mon_wed_to_thu_fri
+
+Train 1,190,343 flows, test 909,633 flows (35.93% attacks). Mean ± *seed* std over 5 seeds (model seed + validation split; test set fixed, so this is not a CI; see the clustered bootstrap CIs below). Recall @ fixed FPR picks its operating point on test labels (oracle ROC point, not deployable); the validation-threshold rows are the honest operating point.
+
+| Model | Threshold | Precision | Recall | F1 | FPR | MCC | PR-AUC | Recall @ FPR 1% | Recall @ FPR 0.1% |
+|---|---|---|---|---|---|---|---|---|---|
+| random_forest | 0.5 (default) | 1.0000 ± 0.0000 | 0.2898 ± 0.0003 | 0.4493 ± 0.0004 | 0.0000 ± 0.0000 | 0.4552 ± 0.0003 | 0.7746 ± 0.1272 | 0.4738 ± 0.1428 | 0.3138 ± 0.0312 |
+| random_forest | **validation (1% FPR target)** | 0.9652 ± 0.0126 | 0.6627 ± 0.2059 | **0.7686 ± 0.1449** | 0.0127 ± 0.0040 | 0.7233 ± 0.1562 | | | |
+| lightgbm | 0.5 (default) | 0.9999 ± 0.0001 | 0.0744 ± 0.0573 | 0.1335 ± 0.0926 | 0.0000 ± 0.0000 | 0.2096 ± 0.0764 | 0.9190 ± 0.0233 | 0.2982 ± 0.0015 | 0.2922 ± 0.0004 |
+| lightgbm | **validation (1% FPR target)** | 0.9302 ± 0.0041 | 0.3014 ± 0.0022 | **0.4553 ± 0.0026** | 0.0127 ± 0.0008 | 0.4319 ± 0.0028 | | | |
+
+| Model | F1 95% bootstrap CI (val. threshold, seed 0; resampling unit in brackets) | FPR 95% CI | Latency 1 flow p50 / p95 | Batch throughput | Fit time | Top features |
+|---|---|---|---|---|---|---|
+| random_forest | 0.5143–0.8500 (clustered) | 0.0145–0.0172 | 17.492 / 18.295 ms | 1,127,952 flows/s | 59.65 s | Bwd Packet Length Std, Packet Length Variance, Packet Length Std, Bwd Packet Length Mean, Packet Length Max |
+| lightgbm | 0.2822–0.6400 (clustered) | 0.0117–0.0136 | 5.785 / 10.788 ms | 589,367 flows/s | 12.93 s | Dst Port, Bwd Init Win Bytes, Bwd Packet Length Std, Total Length of Bwd Packet, Total TCP Flow Time |
+
+Per-class detection rate, LightGBM at the validation threshold (seed 0). For benign classes this is the false-alarm rate:
+
+| Class | Flows | Detected | Rate |
+|---|---|---|---|
+| BENIGN | 576,716 | 5,398 | 0.94% |
+| BENIGN (attempted) | 6,064 | 1,952 | 32.19% |
+| Botnet | 736 | 0 | 0.00% |
+| DDoS | 95,144 | 95,144 | 100.00% |
+| Infiltration | 36 | 23 | 63.89% |
+| Infiltration - Portscan | 71,767 | 418 | 0.58% |
+| Portscan | 159,066 | 1,687 | 1.06% |
+| Web Attack - Brute Force | 73 | 73 | 100.00% |
+| Web Attack - SQL Injection | 13 | 13 | 100.00% |
+| Web Attack - XSS | 18 | 18 | 100.00% |
+
+## RQ1 / RQ4: Tier ablation on CIC-IDS2017 unseen days (window level)
+
+*CIC-IDS2017 improved, Thu-Fri (unseen days), TCP flows, (src IP, 60 s) windows*. 9,275 windows, 339 contain attacks. ML threshold 0.0000 (picked on Mon–Wed validation data).
+
+| Tier | Precision | Recall | F1 (95% CI, clustered by source IP) | FPR | MCC | False alerts / capture day |
+|---|---|---|---|---|---|---|
+| sentinel | 0.0604 | 0.3510 | 0.1031 (0.022–0.190) | 0.2071 | 0.0660 | 925.5 |
+| ml | 0.0787 | 0.5487 | 0.1377 (0.019–0.307) | 0.2435 | 0.1314 | 1,088.0 |
+| sentinel_or_ml | 0.0613 | 0.6018 | 0.1112 (0.018–0.245) | 0.3498 | 0.0986 | 1,563.0 |
+
+Note: ml flags a window if ANY of its flows scores above a threshold calibrated for 1% FPR per flow, so its window-level FPR is higher than 1% and not directly comparable to the flow-level figure.
+
+Per-class detection rate (window level):
+
+| Class | Windows | Sentinel | ML | Sentinel OR ML |
+|---|---|---|---|---|
+| BENIGN | 8,936 | 20.71% | 24.35% | 34.98% |
+| Botnet | 177 | 19.21% | 19.77% | 28.25% |
+| DDoS | 21 | 100.00% | 100.00% | 100.00% |
+| Infiltration | 16 | 37.50% | 68.75% | 68.75% |
+| Infiltration - Portscan | 42 | 92.86% | 85.71% | 92.86% |
+| Portscan | 21 | 90.48% | 100.00% | 100.00% |
+| Web Attack - Brute Force | 40 | 0.00% | 100.00% | 100.00% |
+| Web Attack - SQL Injection | 4 | 0.00% | 100.00% | 100.00% |
+| Web Attack - XSS | 18 | 0.00% | 100.00% | 100.00% |
+
+Sentinel speed (pure Python, one core): 125,723 records/s, 1,323 windows/s. Rules fired: {'failed_conn': 1285, 'traffic_spike': 624, 'port_scan': 61}.
+
+## RQ1 / RQ4: Tiers calibrated on Wednesday, tested on Thu–Fri (window level)
+
+Every threshold is chosen on Wednesday's windows (target ≤1% benign-window FPR); Thu–Fri are untouched. Calibrated rule thresholds: {'port_scan_ports': 6, 'spike_records': 314, 'failed_records': 437} (hand-set v1: {'port_scan_ports': 10, 'spike_records': 100, 'failed_records': 20}); Wednesday benign-window FPR 0.62%. The union uses `random_forest`, chosen by Wednesday attack-window recall. Test: 9,275 windows, 339 attack. Window statistics reproduce the production Sentinel exactly (asserted).
+
+| Tier | Precision | Recall | F1 (95% CI, clustered by source IP) | FPR | MCC | False alerts / capture day |
+|---|---|---|---|---|---|---|
+| sentinel_v1 | 0.0604 | 0.3510 | 0.1031 (0.022–0.190) | 0.2071 | 0.0660 | 925.5 |
+| sentinel_calibrated | 0.5714 | 0.2124 | 0.3097 (0.011–0.484) | 0.0060 | 0.3345 | 27.0 |
+| ml_calibrated_random_forest | 0.4400 | 0.1947 | 0.2699 (0.010–0.538) | 0.0094 | 0.2757 | 42.0 |
+| ml_calibrated_lightgbm | 0.4466 | 0.1357 | 0.2081 (0.000–0.351) | 0.0064 | 0.2316 | 28.5 |
+| calibrated_union | 0.3946 | 0.2596 | 0.3132 (0.016–0.528) | 0.0151 | 0.2995 | 67.5 |
+
+Per-class detection rate (window level):
+
+| Class | Windows | sentinel_v1 | sentinel_calibrated | ml_calibrated_random_forest | ml_calibrated_lightgbm | calibrated_union |
+|---|---|---|---|---|---|---|
+| BENIGN | 8,936 | 20.71% | 0.60% | 0.94% | 0.64% | 1.51% |
+| Botnet | 177 | 19.21% | 1.13% | 1.13% | 0.00% | 2.26% |
+| DDoS | 21 | 100.00% | 100.00% | 38.10% | 0.00% | 100.00% |
+| Infiltration | 16 | 37.50% | 0.00% | 50.00% | 12.50% | 50.00% |
+| Infiltration - Portscan | 42 | 92.86% | 90.48% | 97.62% | 59.52% | 100.00% |
+| Portscan | 21 | 90.48% | 52.38% | 33.33% | 90.48% | 61.90% |
+| Web Attack - Brute Force | 40 | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
+| Web Attack - SQL Injection | 4 | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
+| Web Attack - XSS | 18 | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
+
+Only 16 source IPs exist in the test days, so the clustered CIs are wide.

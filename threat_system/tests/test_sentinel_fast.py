@@ -53,6 +53,16 @@ def test_random_cases_exercise_every_rule():
     assert all(v >= 20 for v in fired.values()), fired
 
 
+@pytest.mark.parametrize("seed", range(100))
+def test_fast_rules_match_reference_custom_thresholds(seed):
+    rng = random.Random(10_000 + seed)
+    records = _records(rng, rng.choice([60, 150, 400]))
+    s = Sentinel(port_scan_ports=rng.randint(1, 30), spike_records=rng.randint(5, 200),
+                 failed_records=rng.randint(2, 60))
+    for name in RULES:
+        assert _run(getattr(s, name), records) == _run(getattr(s, name + "_ref"), records), name
+
+
 def test_unsorted_input_falls_back_to_reference():
     rng = random.Random(1)
     records = _records(rng, 200)

@@ -50,6 +50,15 @@ def _safe_int(val, default=0) -> int:
 
 
 class Sentinel:
+    """Rule tier. Defaults are the original hand-set thresholds; evaluation/
+    calibrates alternatives on held-out training days (see evaluation/README.md)."""
+
+    def __init__(self, port_scan_ports: int = 10, spike_records: int = 100,
+                 failed_records: int = 20) -> None:
+        self.port_scan_ports = port_scan_ports    # > N distinct dst ports in 10 s
+        self.spike_records = spike_records        # > N records in 10 s
+        self.failed_records = failed_records      # > N SYN/RST/FIN records in 30 s
+
     def process(self, log_path: str) -> list[Event]:
         lines = []
         with open(log_path, encoding="utf-8") as f:
@@ -131,7 +140,7 @@ class Sentinel:
         ts = self._monotonic_ts(records)
         if ts is None:
             return self._port_scan_rule_ref(ip, records, next_id)
-        window_s, threshold = 10.0, 10
+        window_s, threshold = 10.0, self.port_scan_ports
         ports = [_safe_int(r.get("dst_port", 0)) for r in records]
         ends = self._window_ends(ts, window_s)
         counts: dict[int, int] = defaultdict(int)
@@ -162,7 +171,7 @@ class Sentinel:
         ts = self._monotonic_ts(records)
         if ts is None:
             return self._traffic_spike_rule_ref(ip, records, next_id)
-        window_s, threshold = 10.0, 100
+        window_s, threshold = 10.0, self.spike_records
         for i, end in enumerate(self._window_ends(ts, window_s)):
             if end - i > threshold:
                 return Event(
@@ -177,7 +186,7 @@ class Sentinel:
         ts = self._monotonic_ts(failed)
         if ts is None:
             return self._failed_conn_rule_ref(ip, records, next_id)
-        window_s, threshold = 30.0, 20
+        window_s, threshold = 30.0, self.failed_records
         for i, end in enumerate(self._window_ends(ts, window_s)):
             if end - i > threshold:
                 ports_seen = {_safe_int(r.get("dst_port", 0)) for r in failed[i:end]}
@@ -194,7 +203,7 @@ class Sentinel:
         self, ip: str, records: list[dict], next_id
     ) -> Event | None:
         window_s = 10.0
-        threshold = 10
+        threshold = self.port_scan_ports
         best_ports: list[int] = []
         best_window = 0.0
 
@@ -234,7 +243,7 @@ class Sentinel:
         self, ip: str, records: list[dict], next_id
     ) -> Event | None:
         window_s = 10.0
-        threshold = 100
+        threshold = self.spike_records
 
         for i, rec in enumerate(records):
             t_start = self._ts(rec)
@@ -264,7 +273,7 @@ class Sentinel:
         self, ip: str, records: list[dict], next_id
     ) -> Event | None:
         window_s = 30.0
-        threshold = 20
+        threshold = self.failed_records
 
         failed = [
             r for r in records if str(r.get("status", "")).upper() in _FAILED_STATUSES

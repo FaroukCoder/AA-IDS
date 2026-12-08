@@ -65,3 +65,4 @@ threat_system/logs/*.log
 
 # -- Benchmark datasets (downloaded by evaluation/download.py) --
 data/
+evaluation/results/*.log

@@ -26,8 +26,10 @@ Status legend: ✅ done · 🟡 in progress · ⬜ planned
 
 ## Phase 1: Evidence base (thesis chapters 5–6)
 - ✅ ML tier on UNSW-NB15 (official split), 5 seeds, CIs, TTL-shortcut ablation
-- 🟡 ML tier on corrected CIC-IDS2017: random vs unseen-days split
-- 🟡 Tier ablation (Sentinel / ML / both) at window level, false alerts per day
+- ✅ ML tier on corrected CIC-IDS2017: random vs unseen-days split
+- ✅ Tier ablation (Sentinel / ML / both) at window level, false alerts per day
+- ✅ Thresholds calibrated on a held-out training day (Wednesday): false alerts 925 → 27 per day for Sentinel
+- ⬜ Window-level detection of web attacks and Botnet C2 (0–2% at ≤1% FPR today): needs payload/HTTP features or per-host baselines
 - 🟡 Injection ASR with defences off/on (real LLM)
 - 🟡 LLM triage of real Sentinel alerts (real LLM)
 - ⬜ **Cross-dataset generalisation.** Train on NF-UNSW-NB15-v3, test on NF-CSE-CIC-IDS2018-v3 and the reverse (shared NetFlow features; Layeghy & Portmann 2023 report ~70% F1 decay). Download needs a browser: https://staff.itee.uq.edu.au/marius/NIDS_datasets/

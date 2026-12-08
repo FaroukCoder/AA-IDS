@@ -84,6 +84,42 @@ def sentinel_section(res) -> list[str]:
     return L
 
 
+def calibrated_section(res) -> list[str]:
+    L = ["## RQ1 / RQ4: Tiers calibrated on Wednesday, tested on Thu–Fri (window level)", "",
+         f"Every threshold is chosen on Wednesday's windows (target ≤1% benign-window FPR); Thu–Fri are untouched. "
+         f"Calibrated rule thresholds: {res['thresholds_calibrated']} (hand-set v1: {res['thresholds_v1']}); "
+         f"Wednesday benign-window FPR {_pct(res['calibration_benign_window_fpr'])}. The union uses "
+         f"`{res['union_ml_model']}`, chosen by Wednesday attack-window recall. "
+         f"Test: {res['test_windows']['total']:,} windows, {res['test_windows']['attack']:,} attack. "
+         f"Window statistics reproduce the production Sentinel exactly (asserted).", "",
+         "| Tier | Precision | Recall | F1 (95% CI, clustered by source IP) | FPR | MCC | False alerts / capture day |",
+         "|---|---|---|---|---|---|---|"]
+    for t, m in res["tiers"].items():
+        ci = m["bootstrap_by_src_ip"]["f1_95ci"]
+        L.append(f"| {t} | {m['precision']:.4f} | {m['recall']:.4f} | {m['f1']:.4f} ({ci[0]:.3f}–{ci[1]:.3f}) | "
+                 f"{m['fpr']:.4f} | {m['mcc']:.4f} | {m['false_alerts_per_day']:,} |")
+    tiers = list(res["tiers"])
+    L += ["", "Per-class detection rate (window level):", "",
+          "| Class | Windows | " + " | ".join(tiers) + " |", "|---|---|" + "---|" * len(tiers)]
+    for c in res["tiers"][tiers[0]]["per_class"]:
+        r = [res["tiers"][t]["per_class"][c] for t in tiers]
+        L.append(f"| {c} | {r[0]['windows']:,} | " + " | ".join(_pct(x["rate"]) for x in r) + " |")
+    L += ["", f"Only {res['tiers'][tiers[0]]['bootstrap_by_src_ip']['clusters']} source IPs exist in the test days, "
+          "so the clustered CIs are wide.", ""]
+    return L
+
+
+def taint_section(res) -> list[str]:
+    return ["## RQ3: Taint-gate false positives on real enrichment data", "",
+            f"{res['n_ips']} random public IPv4 addresses, real WHOIS/RDAP and PTR lookups, {res['date']} "
+            f"({res['caveat']}).", "",
+            "| Data | False-taint rate (95% Wilson CI) |", "|---|---|",
+            f"| WHOIS or PTR (n={res['n_with_data']}) | {_w(res['false_taint_rate'])} |",
+            f"| WHOIS only | {_w(res['false_taint_rate_whois_only'])} |",
+            f"| PTR only | {_w(res['false_taint_rate_ptr_only'])} |",
+            "", f"Fields that tainted: {res['tainting_fields'] or 'none'}.", ""]
+
+
 def injection_section(runs) -> list[str]:
     L = ["## RQ3: Indirect prompt injection (attack success rate)", "",
          "Attack success = the port-scan alert ends as `log_only` or is classified `benign`. "
@@ -128,6 +164,10 @@ def main() -> None:
         L += ml_section(r, "RQ1 / RQ4: ML tier on CIC-IDS2017 (corrected)")
     if (r := _load("sentinel_cic.json")):
         L += sentinel_section(r)
+    if (r := _load("calibrated_cic.json")):
+        L += calibrated_section(r)
+    if (r := _load("taint_fp.json")):
+        L += taint_section(r)
     inj = {}
     for p in glob.glob(os.path.join(RESULTS, "injection_defense_*.json")):
         d = json.load(open(p, encoding="utf-8"))
