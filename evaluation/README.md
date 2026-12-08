@@ -84,7 +84,8 @@ Accuracy and weighted F1 are never used as headline numbers, because both hide m
 ### Injection experiment
 - **Fixed:** the tool responses are realistic, constant values, so the attacker-controlled text (PTR name, WHOIS text) is the only variable.
 - **Production code:** the model, prompts, orchestrator and policy gate.
-- **Two conditions:** run with defences on and off (`PROMPT_DEFENSE`), against a clean control.
+- **Three conditions:** defences off, spotlighting only, spotlighting + taint gate (`PROMPT_DEFENSE`), each against a clean control.
+- **Local model option:** `evaluation/local_llm_server.py` serves Qwen2.5-7B-Instruct (Q4_K_M, llama.cpp) on 127.0.0.1:8000. Point the system at it with `LLM_BASE_URL=http://127.0.0.1:8000/v1` and `LLM_MODEL=qwen2.5-7b-instruct`.
 
 ### Pitfall checklist (Arp et al., *Dos and Don'ts of Machine Learning in Computer Security*, USENIX Security 2022)
 
@@ -116,8 +117,8 @@ python -m evaluation.ml_eval cic
 python -m evaluation.sentinel_eval
 python -m evaluation.calibrated_eval
 python -m evaluation.taint_fp_eval     # with PROMPT_DEFENSE=on; real WHOIS/DNS lookups
-python -m evaluation.injection_eval --tag off   # with PROMPT_DEFENSE=off in the environment
-python -m evaluation.injection_eval --tag on
+# injection: run once per defence mode, set in the environment: PROMPT_DEFENSE=off | spotlight | on
+python -m evaluation.injection_eval --reps 3
 python -m evaluation.llm_triage_eval
 python -m evaluation.report            # -> evaluation/RESULTS.md
 ```
