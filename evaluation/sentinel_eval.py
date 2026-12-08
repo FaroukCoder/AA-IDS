@@ -25,7 +25,7 @@ from threat_system.framework.sentinel import Sentinel
 
 from .datasets import load_cicids2017
 from .metrics import binary_metrics
-from .ml_eval import RESULTS, _env, _val_threshold
+from .ml_eval import RESULTS, _bootstrap_ci, _env, _val_threshold
 
 WINDOW_S = 60
 RULES = ("port_scan", "traffic_spike", "failed_conn")
@@ -96,7 +96,9 @@ def _per_class(df: pd.DataFrame, col: str) -> dict:
 
 
 def _alerts_per_day(df: pd.DataFrame, col: str) -> float:
-    days = max((df["win"].max() - df["win"].min()) * WINDOW_S / 86400, 1e-9)
+    """False alerts per capture day (denominator = distinct calendar days with traffic;
+    CIC-IDS2017 captures ~8 working hours per day, not 24 h)."""
+    days = len(np.unique((df["win"].to_numpy() * WINDOW_S) // 86400))
     return round(float((df[col] & (df["y"] == 0)).sum()) / days, 1)
 
 
@@ -124,6 +126,9 @@ def main() -> None:
     win["sentinel_or_ml"] = win["sentinel"] | win["ml"]
 
     res = {"dataset": "CIC-IDS2017 improved, Thu-Fri (unseen days), TCP flows, (src IP, 60 s) windows",
+           "note": ("ml flags a window if ANY of its flows scores above a threshold calibrated for "
+                    "1% FPR per flow, so its window-level FPR is higher than 1% and not directly "
+                    "comparable to the flow-level figure"),
            "env": _env(), "ml_threshold": thr, "n_windows": int(len(win)),
            "attack_windows": int(win["y"].sum()),
            "sentinel_speed": {"records_per_s": round(win.attrs["records_per_s"]),
@@ -133,6 +138,8 @@ def main() -> None:
     for col in ("sentinel", "ml", "sentinel_or_ml"):
         res["tiers"][col] = {**binary_metrics(win["y"], win[col]),
                              "false_alerts_per_day": _alerts_per_day(win, col),
+                             "bootstrap_by_src_ip": _bootstrap_ci(win["y"].to_numpy(), win[col].to_numpy(),
+                                                                  win["src"].to_numpy()),
                              "per_class": _per_class(win, col)}
         print(col, {k: res["tiers"][col][k] for k in ("precision", "recall", "f1", "fpr", "mcc")}, flush=True)
 

@@ -16,6 +16,7 @@ import time
 
 import lightgbm as lgb
 import numpy as np
+import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import average_precision_score, roc_curve
 from sklearn.model_selection import train_test_split
@@ -69,20 +70,34 @@ def _val_threshold(y_val, s_val, target_fpr: float = TARGET_FPR) -> float:
     return float(np.nextafter(benign[benign.size - 1 - k], np.inf))
 
 
-def _bootstrap_ci(y, pred, reps: int = 200, seed: int = 0) -> dict:
-    """95% percentile bootstrap CI of F1 and FPR over test flows."""
+def _bootstrap_ci(y, pred, groups=None, reps: int = 500, seed: int = 0) -> dict:
+    """95% percentile bootstrap CI of F1 and FPR.
+
+    groups: cluster id per test flow (e.g. src/dst/minute). Flows of one attack
+    session are correlated, so whole clusters are resampled; i.i.d. resampling of
+    flows would give CIs that are too narrow. None -> i.i.d. over flows.
+    """
     rng = np.random.default_rng(seed)
     y, pred = np.asarray(y, bool), np.asarray(pred, bool)
+    g = np.arange(len(y)) if groups is None else np.unique(np.asarray(groups), return_inverse=True)[1]
+    n_g = int(g.max()) + 1
+    # Per-cluster confusion counts; a bootstrap sample is a weighted sum of clusters.
+    cnt = np.stack([np.bincount(g, weights=(y & pred), minlength=n_g),
+                    np.bincount(g, weights=(~y & pred), minlength=n_g),
+                    np.bincount(g, weights=(~y & ~pred), minlength=n_g),
+                    np.bincount(g, weights=(y & ~pred), minlength=n_g)], axis=1)
     f1s, fprs = [], []
     for _ in range(reps):
-        i = rng.integers(0, len(y), len(y))
-        m = binary_metrics(y[i], pred[i])
-        f1s.append(m["f1"]); fprs.append(m["fpr"])
+        w = np.bincount(rng.integers(0, n_g, n_g), minlength=n_g)
+        tp, fp, tn, fn = w @ cnt
+        f1s.append(2 * tp / (2 * tp + fp + fn) if tp else 0.0)
+        fprs.append(fp / (fp + tn) if fp + tn else 0.0)
     q = lambda v: [round(float(np.percentile(v, 2.5)), 6), round(float(np.percentile(v, 97.5)), 6)]
-    return {"f1_95ci": q(f1s), "fpr_95ci": q(fprs)}
+    return {"f1_95ci": q(f1s), "fpr_95ci": q(fprs), "clusters": n_g,
+            "resampling": "iid flows" if groups is None else "clustered"}
 
 
-def evaluate(X_tr, y_tr, X_te, y_te, cls_te) -> dict:
+def evaluate(X_tr, y_tr, X_te, y_te, cls_te, groups_te=None) -> dict:
     out: dict = {"n_train": int(len(y_tr)), "n_test": int(len(y_te)),
                  "test_attack_share": round(float(np.mean(y_te)), 4), "models": {}}
     for name in ("random_forest", "lightgbm"):
@@ -111,8 +126,8 @@ def evaluate(X_tr, y_tr, X_te, y_te, cls_te) -> dict:
                 "throughput_flows_per_s": round(len(y_te) / infer_s),
             })
             if seed == SEEDS[0]:
-                m["bootstrap"] = _bootstrap_ci(y_te, pred)
-                m["at_val_threshold"]["bootstrap"] = _bootstrap_ci(y_te, score >= thr)
+                m["bootstrap"] = _bootstrap_ci(y_te, pred, groups_te)
+                m["at_val_threshold"]["bootstrap"] = _bootstrap_ci(y_te, score >= thr, groups_te)
                 m["at_val_threshold"]["per_class"] = recall_by_class(cls_te, score >= thr)
                 m["per_class"] = recall_by_class(cls_te, pred)
                 m["single_flow_latency"] = _latency(model, b.iloc[:1])
@@ -154,7 +169,10 @@ def run_unsw() -> dict:
 
 def run_cic() -> dict:
     from .datasets import load_cicids2017
-    X, y, cls, day, _ = load_cicids2017()
+    X, y, cls, day, meta = load_cicids2017()
+    # Bootstrap clusters: (src IP, dst IP, minute) ~ one session's correlated flows.
+    minute = pd.to_datetime(meta["Timestamp"], format="mixed").dt.floor("min").astype(str)
+    groups = (meta["Src IP"].astype(str) + "|" + meta["Dst IP"].astype(str) + "|" + minute).to_numpy()
     res = {"dataset": "CIC-IDS2017 improved (Liu, Engelen et al., CNS 2022); Attempted -> benign",
            "env": _env(), "class_counts": {str(k): int(v) for k, v in zip(*np.unique(cls, return_counts=True))},
            "experiments": {}}
@@ -163,12 +181,12 @@ def run_cic() -> dict:
     idx = np.arange(len(y))
     tr_i, te_i = train_test_split(idx, test_size=0.3, stratify=cls, random_state=0)
     print("  CIC random_70_30", flush=True)
-    res["experiments"]["random_70_30"] = evaluate(X.iloc[tr_i], y[tr_i], X.iloc[te_i], y[te_i], cls[te_i])
+    res["experiments"]["random_70_30"] = evaluate(X.iloc[tr_i], y[tr_i], X.iloc[te_i], y[te_i], cls[te_i], groups[te_i])
     # (b) Unseen days: train Mon-Wed, test Thu-Fri. Thu/Fri attack families (web attacks,
     #     infiltration, botnet, port scan, DDoS) never appear in training -> novel-attack test.
     tr = np.isin(day, ["monday", "tuesday", "wednesday"])
     print("  CIC unseen_days (Mon-Wed -> Thu-Fri)", flush=True)
-    res["experiments"]["unseen_days_mon_wed_to_thu_fri"] = evaluate(X[tr], y[tr], X[~tr], y[~tr], cls[~tr])
+    res["experiments"]["unseen_days_mon_wed_to_thu_fri"] = evaluate(X[tr], y[tr], X[~tr], y[~tr], cls[~tr], groups[~tr])
     return res
 
 

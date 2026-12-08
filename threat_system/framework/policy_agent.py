@@ -90,7 +90,7 @@ class PolicyAgent:
         # Taint gate: enrichment data contained instruction-like text, so the LLM
         # verdict may be attacker-steered. It may raise an alert but never silence one.
         if result.injection_signals and (
-            original_action == "log_only" or result.classification == "benign"
+            original_action == "log_only" or result.classification.strip().lower() == "benign"
         ):
             final = "escalate_human" if "escalate_human" in allowed else allowed[0]
             return PolicyResult(

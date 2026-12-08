@@ -91,6 +91,7 @@ class OrchestratorAgent(BaseAgent):
                 reasoning=f"LLM Dispatch Failed: {e}",
                 recommended_action="escalate_human",
                 auto_escalated=True,
+                llm_error=True,
             )
 
         # Validate — reject any unregistered agent names.
@@ -163,6 +164,7 @@ class OrchestratorAgent(BaseAgent):
                 reasoning=f"LLM Synthesis Failed: {e}",
                 recommended_action="escalate_human",
                 auto_escalated=True,
+                llm_error=True,
             )
 
         action = verdict.get("recommended_action", "log_only")

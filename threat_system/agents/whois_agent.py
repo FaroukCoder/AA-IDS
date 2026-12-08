@@ -54,6 +54,7 @@ class WHOISAgent(BaseAgent):
                 fallback=True,
             )
 
+        signals = untrusted.signals(raw_data)  # before the LLM call: kept even if it fails
         template = _load_prompt("whois_agent")
         prompt = template.format(
             src_ip=_sanitize(event.src_ip),
@@ -75,6 +76,7 @@ class WHOISAgent(BaseAgent):
                 confidence=0.0,
                 error=str(e),
                 fallback=True,
+                injection_signals=signals,
             )
 
         _raw_conf = result.get("confidence", 0.0)
@@ -83,5 +85,5 @@ class WHOISAgent(BaseAgent):
             agent_name=self.name,
             findings=result,
             confidence=confidence,
-            injection_signals=untrusted.signals(raw_data),
+            injection_signals=signals,
         )

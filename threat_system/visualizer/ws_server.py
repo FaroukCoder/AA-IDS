@@ -274,9 +274,25 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def _reject(self, status: int) -> None:
+        self.close_connection = True
         self.send_response(status)
         self.send_header("Content-Length", "0")
+        self.send_header("Connection", "close")
         self.end_headers()
+
+    def _drain(self, length: int, limit: int = 1 << 20) -> None:
+        """Read (and drop) an unwanted body so the client sees our status, not a TCP reset."""
+        remaining = min(length, limit)
+        while remaining > 0:
+            chunk = self.rfile.read(min(remaining, 65536))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+
+    def do_HEAD(self) -> None:                              # type: ignore[override]
+        if not _request_allowed(self.headers.get("Host"), self.headers.get("Origin")):
+            return self._reject(403)
+        super().do_HEAD()
 
     def do_GET(self) -> None:                               # type: ignore[override]
         if not _request_allowed(self.headers.get("Host"), self.headers.get("Origin")):
@@ -300,6 +316,7 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         except ValueError:
             return self._reject(400)
         if not 0 <= length <= MAX_BODY_BYTES:
+            self._drain(max(length, 0))
             return self._reject(413)
         body = self.rfile.read(length) if length else b"{}"
         try:

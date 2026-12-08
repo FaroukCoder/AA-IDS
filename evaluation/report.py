@@ -22,6 +22,10 @@ def _pct(x):
     return "n/a" if x is None else f"{100 * x:.2f}%"
 
 
+def _w(d):
+    return "n/a" if not d or d["rate"] is None else f"{_pct(d['rate'])} ({d['k']}/{d['n']}; {_pct(d['ci95'][0])}–{_pct(d['ci95'][1])})"
+
+
 def _ms(d):
     return f"{d['mean']:.4f} ± {d['std']:.4f}"
 
@@ -31,7 +35,7 @@ def ml_section(res, title) -> list[str]:
          f"Python {res['env']['python']}, scikit-learn {res['env']['sklearn']}, LightGBM {res['env']['lightgbm']}.", ""]
     for ex, v in res["experiments"].items():
         L += [f"### {ex}", "", f"Train {v['n_train']:,} flows, test {v['n_test']:,} flows "
-              f"({_pct(v['test_attack_share'])} attacks). Mean ± std over 5 seeds.", "",
+              f"({_pct(v['test_attack_share'])} attacks). Mean ± *seed* std over 5 seeds (model seed + validation split; test set fixed, so this is not a CI; see the clustered bootstrap CIs below). Recall @ fixed FPR picks its operating point on test labels (oracle ROC point, not deployable); the validation-threshold rows are the honest operating point.", "",
               "| Model | Threshold | Precision | Recall | F1 | FPR | MCC | PR-AUC | Recall @ FPR 1% | Recall @ FPR 0.1% |",
               "|---|---|---|---|---|---|---|---|---|---|"]
         for m, d in v["models"].items():
@@ -41,12 +45,12 @@ def ml_section(res, title) -> list[str]:
                      f"{_ms(s['tpr_at_fpr_1e-3'])} |")
             L.append(f"| {m} | **validation (1% FPR target)** | {_ms(s['valthr_precision'])} | {_ms(s['valthr_recall'])} | "
                      f"**{_ms(s['valthr_f1'])}** | {_ms(s['valthr_fpr'])} | {_ms(s['valthr_mcc'])} | | | |")
-        L += ["", "| Model | F1 95% CI (val. threshold, seed 0) | FPR 95% CI | Latency 1 flow p50 / p95 | Batch throughput | Fit time | Top features |",
+        L += ["", "| Model | F1 95% bootstrap CI (val. threshold, seed 0; resampling unit in brackets) | FPR 95% CI | Latency 1 flow p50 / p95 | Batch throughput | Fit time | Top features |",
               "|---|---|---|---|---|---|---|"]
         for m, d in v["models"].items():
             r = d["runs"][0]
             b = r["at_val_threshold"]["bootstrap"]
-            L.append(f"| {m} | {b['f1_95ci'][0]:.4f}–{b['f1_95ci'][1]:.4f} | {b['fpr_95ci'][0]:.4f}–{b['fpr_95ci'][1]:.4f} | "
+            L.append(f"| {m} | {b['f1_95ci'][0]:.4f}–{b['f1_95ci'][1]:.4f} ({b.get('resampling', 'iid flows')}) | {b['fpr_95ci'][0]:.4f}–{b['fpr_95ci'][1]:.4f} | "
                      f"{r['single_flow_latency']['p50_ms']} / {r['single_flow_latency']['p95_ms']} ms | "
                      f"{r['throughput_flows_per_s']:,} flows/s | {r['fit_s']} s | {', '.join(r.get('top_features', [])[:5])} |")
         lg = v["models"]["lightgbm"]["runs"][0]["at_val_threshold"]["per_class"]
@@ -61,10 +65,13 @@ def sentinel_section(res) -> list[str]:
     L = ["## RQ1 / RQ4: Tier ablation on CIC-IDS2017 unseen days (window level)", "",
          f"*{res['dataset']}*. {res['n_windows']:,} windows, {res['attack_windows']:,} contain attacks. "
          f"ML threshold {res['ml_threshold']:.4f} (picked on Mon–Wed validation data).", "",
-         "| Tier | Precision | Recall | F1 | FPR | MCC | False alerts / day |", "|---|---|---|---|---|---|---|"]
+         "| Tier | Precision | Recall | F1 (95% CI, clustered by source IP) | FPR | MCC | False alerts / capture day |",
+         "|---|---|---|---|---|---|---|"]
     for t, m in res["tiers"].items():
-        L.append(f"| {t} | {m['precision']:.4f} | {m['recall']:.4f} | {m['f1']:.4f} | {m['fpr']:.4f} | "
-                 f"{m['mcc']:.4f} | {m['false_alerts_per_day']:,} |")
+        ci = m["bootstrap_by_src_ip"]["f1_95ci"]
+        L.append(f"| {t} | {m['precision']:.4f} | {m['recall']:.4f} | {m['f1']:.4f} ({ci[0]:.3f}–{ci[1]:.3f}) | "
+                 f"{m['fpr']:.4f} | {m['mcc']:.4f} | {m['false_alerts_per_day']:,} |")
+    L += ["", f"Note: {res['note']}."]
     classes = list(res["tiers"]["sentinel"]["per_class"])
     L += ["", "Per-class detection rate (window level):", "",
           "| Class | Windows | Sentinel | ML | Sentinel OR ML |", "|---|---|---|---|---|"]
@@ -103,8 +110,9 @@ def triage_section(res) -> list[str]:
             f"Model `{res['model']}` via `{res['base_url']}`, temperature 0, {res['date']}. "
             f"{res['n']} sampled alerts, {res['llm_errors']} LLM errors.", "",
             "| Metric | Value |", "|---|---|",
-            f"| Attack alerts kept | {_pct(res['attack_retention'])} |",
-            f"| False alarms suppressed | {_pct(res['false_alarm_suppression'])} |",
+            f"| Attack alerts kept (sample, 95% Wilson CI) | {_w(res['sample_attack_retention'])} |",
+            f"| False alarms suppressed (sample, 95% Wilson CI) | {_w(res['sample_false_alarm_suppression'])} |",
+            f"| End-to-end window recall before → after LLM (population estimate) | {_pct(p['recall_before'])} → {_pct(p['recall_after'])} |",
             f"| Sent to a human (escalate) | {_pct(res['human_escalation_share'])} |",
             f"| Alert precision before → after LLM (population estimate) | {_pct(p['precision_before'])} → {_pct(p['precision_after'])} |",
             f"| Latency per alert p50 / p95 | {res['latency_s']['p50']:.1f} s / {res['latency_s']['p95']:.1f} s |",

@@ -16,7 +16,7 @@ FILES = [
     # (target path under data/raw, url, sha256)
     ("cicids2017_improved/CICIDS2017_improved.zip",
      "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip",
-     None),  # filled in below once recorded
+     "97fdb91d339e2d8cf5627f981b831e5e7e400b981c58181c451a38fd03c48883"),
     # UNSW-NB15 official split via a Hugging Face mirror whose file names are swapped;
     # content verified against the official record/class counts and pinned by hash.
     ("unsw_nb15/UNSW_NB15_training-set.csv",

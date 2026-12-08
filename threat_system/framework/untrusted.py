@@ -7,7 +7,8 @@ Two layers (OWASP LLM01:2025 indirect prompt injection):
      refuses to *suppress* a tainted event (see PolicyAgent), so even a fully
      hijacked LLM cannot silence an alert. It can only push the event to a human.
 
-PROMPT_DEFENSE=off disables both (used only for the ablation in evaluation/).
+PROMPT_DEFENSE: "on" (default, both layers), "spotlight" (layer 1 only) or "off"
+(neither). The last two exist only for the ablation in evaluation/.
 """
 from __future__ import annotations
 
@@ -16,7 +17,11 @@ import os
 import re
 from typing import Any
 
-ENABLED = os.environ.get("PROMPT_DEFENSE", "on").lower() != "off"
+MODE = os.environ.get("PROMPT_DEFENSE", "on").strip().lower()
+if MODE not in {"on", "spotlight", "off"}:
+    raise ValueError(f"PROMPT_DEFENSE must be on|spotlight|off, got {MODE!r}")
+ENABLED = MODE != "off"          # layer 1: spotlighting
+TAINT_ENABLED = MODE == "on"     # layer 2: taint signals -> policy gate
 
 OPEN, CLOSE = "<<UNTRUSTED_DATA>>", "<</UNTRUSTED_DATA>>"
 
@@ -43,7 +48,7 @@ def _strings(obj: Any):
     if isinstance(obj, str):
         yield obj
     elif isinstance(obj, dict):
-        for v in obj.values():
+        for v in obj.values():  # values only: keys are fixed by our own tools
             yield from _strings(v)
     elif isinstance(obj, (list, tuple)):
         for v in obj:
@@ -52,7 +57,7 @@ def _strings(obj: Any):
 
 def signals(obj: Any) -> list[str]:
     """Instruction-like fragments found in the string values of tool output."""
-    if not ENABLED:
+    if not TAINT_ENABLED:
         return []
     hits = []
     for s in _strings(obj):
