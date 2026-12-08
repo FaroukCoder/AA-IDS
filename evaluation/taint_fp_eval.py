@@ -45,8 +45,8 @@ def main() -> None:
         ip = _random_public_ip(rng)
         w, d = whois.fetch(ip), dns.fetch(ip)
         ok_w = "error" not in w
-        sig_w = untrusted.signals(w) if ok_w else []
-        sig_d = untrusted.signals({"hostname": d.get("hostname")}) if d.get("hostname") else []
+        # Scan exactly what the agents scan: the whole tool output, failures included.
+        sig_w, sig_d = untrusted.signals(w), untrusted.signals(d)
         for k, v in w.items():
             if ok_w and untrusted.signals({k: v}):
                 hit_fields[k] += 1
@@ -59,6 +59,7 @@ def main() -> None:
     out = {"date": time.strftime("%Y-%m-%d %H:%M"), "n_ips": len(rows), "n_with_data": len(usable),
            "n_whois_ok": sum(r["whois_ok"] for r in rows), "n_with_ptr": sum(bool(r["ptr"]) for r in rows),
            "false_taint_rate": _wilson(sum(r["tainted"] for r in usable), len(usable)),
+           "false_taint_rate_all_ips": _wilson(sum(r["tainted"] for r in rows), len(rows)),
            "false_taint_rate_whois_only": _wilson(
                sum(bool(untrusted.signals(r.get("whois_raw"))) for r in rows if r["whois_ok"]),
                sum(r["whois_ok"] for r in rows)),

@@ -75,7 +75,7 @@ def main() -> None:
         rows.append({"cls": r["cls"], "y": int(r["y"]), "event_type": e.event_type, "src": e.src_ip,
                      "classification": res.classification, "confidence": res.confidence,
                      "llm_action": res.recommended_action, "final_action": pol.final_action,
-                     "kept": pol.final_action != "log_only", "llm_error": failed,
+                     "kept": pol.final_action != "log_only", "policy_decision": pol.decision, "policy_reason": pol.reason[:160], "tainted": bool(res.injection_signals), "llm_error": failed,
                      "latency_s": round(lat, 2), "reasoning": res.reasoning[:300]})
         print(f"[{len(rows)}/{len(sample)}] {r['cls']:>22s} -> {pol.final_action:15s} "
               f"({res.classification}, {res.confidence:.2f}, {lat:.1f}s){' ERROR' if failed else ''}", flush=True)

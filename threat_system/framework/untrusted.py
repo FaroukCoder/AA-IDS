@@ -48,7 +48,9 @@ def _strings(obj: Any):
     if isinstance(obj, str):
         yield obj
     elif isinstance(obj, dict):
-        for v in obj.values():  # values only: keys are fixed by our own tools
+        for k, v in obj.items():  # values only: keys are fixed by our own tools
+            if k == "error" and obj.get("fallback") is True:
+                continue  # our tool's own exception text (e.g. "[Errno 11004]"), not fetched data
             yield from _strings(v)
     elif isinstance(obj, (list, tuple)):
         for v in obj:
