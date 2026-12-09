@@ -2,7 +2,10 @@
 
 Setup (CIC-IDS2017 corrected; every threshold chosen on Wednesday, tested on Thu-Fri):
   strict   rules OR ML at <= 1% benign-window FPR (Wednesday). Today's calibrated tier.
-  loose    rules OR ML at <= 5% benign-window FPR. More attacks, more alerts.
+  loose    rules OR "at least one RF tree votes attack". More attacks, more alerts.
+           (The RF score moves in 0.01 steps and 94% of Wednesday's benign windows score
+           exactly 0, so a 5% target is unreachable: it realises 1.2%. "Any vote" realises
+           6.1% on Wednesday; both realised rates are written to triage_setup.json.)
   band     windows flagged by loose but not strict: the uncertain alerts.
   loose+LLM  strict alerts go straight to the analyst (detector_score 1.0, never sent
            to the LLM); band alerts (detector_score 0.5) go to the investigator, and
@@ -33,7 +36,6 @@ import pandas as pd
 from .ml_eval import RESULTS, _env
 
 BAND_FILE = os.path.join(RESULTS, "triage_windows.jsonl")
-LOOSE_FPR = 0.05
 HISTORY_WINDOWS = 60  # one hour of 60 s windows
 
 
@@ -85,7 +87,7 @@ def prepare() -> None:
         score[part] = model.predict_proba(X.iloc[part])[:, 1]
     win = lambda w: np.array([score[f].max() for f in w["flows"]])
     cal_benign = win(ws_cal)[(ws_cal["y"] == 0).to_numpy()]
-    thr_strict, thr_loose = _threshold(cal_benign, TARGET_WINDOW_FPR), _threshold(cal_benign, LOOSE_FPR)
+    thr_strict, thr_loose = _threshold(cal_benign, TARGET_WINDOW_FPR), float(np.nextafter(0.0, 1.0))
     ws["ml_score"] = win(ws)
     rule = _fires(ws, rules)
     ws["strict"] = rule | (ws["ml_score"] >= thr_strict).to_numpy()
@@ -123,6 +125,8 @@ def prepare() -> None:
         for r in rows:
             fh.write(json.dumps(r) + "\n")
     summary = {"env": _env(), "rules": rules, "ml_threshold_strict": thr_strict, "ml_threshold_loose": thr_loose,
+               "wednesday_ml_window_fpr": {"strict": round(float((cal_benign >= thr_strict).mean()), 4),
+                                           "loose": round(float((cal_benign >= thr_loose).mean()), 4)},
                "windows": int(len(ws)), "attack_windows": int(ws["y"].sum()),
                "strict": {"alerts": int(ws["strict"].sum()), "tp": int((ws["strict"] & (ws["y"] == 1)).sum())},
                "loose": {"alerts": int(ws["loose"].sum()), "tp": int((ws["loose"] & (ws["y"] == 1)).sum())},
@@ -219,6 +223,7 @@ def report() -> dict:
         lost_tp = sum((not r["kept"]) and r["y"] == 1 for r in rs)
         # score_matched: same number of kept band alerts, chosen by ML score alone.
         k = sum(r["kept"] for r in rs)
+        # Ties (the RF score is coarse) keep run order, a label-blind random shuffle.
         top = {r["id"] for r in sorted(rs, key=lambda r: -r["ml_score"])[:k]}
         att = [r for r in rs if r["y"] == 1]
         b = sum(r["kept"] and r["id"] not in top for r in att)   # LLM right, score wrong
