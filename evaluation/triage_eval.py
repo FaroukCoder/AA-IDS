@@ -98,7 +98,7 @@ def prepare() -> None:
     benign_flows = cal_flows[y[cal_flows] == 0]
     med = X[top10].iloc[benign_flows].median()
     iqr = (X[top10].iloc[benign_flows].quantile(0.75) - X[top10].iloc[benign_flows].quantile(0.25)).replace(0, 1)
-    pct = lambda s: round(float((cal_benign < s).mean()), 4)
+    rarity = lambda s: round(100 * float((cal_benign >= s).mean()), 2)  # % of normal windows this high
 
     ws = ws.sort_values(["src", "win"]).reset_index(drop=True)
     rows = []
@@ -114,7 +114,7 @@ def prepare() -> None:
                 "src": src, "win": int(r["win"]), "y": int(r["y"]), "cls": r["cls"],
                 "flow": _flow_evidence(X, meta, r["flows"]),
                 "ml": {"score": round(float(r["ml_score"]), 4),
-                       "benign_percentile": pct(r["ml_score"]),
+                       "pct_of_normal_windows_scoring_this_high": rarity(r["ml_score"]),
                        "top_features": [{"feature": c, "value": round(float(X[c].iloc[f]), 3),
                                          "benign_median": round(float(med[c]), 3)} for c in z.index[:3]]},
                 "history": {"prior_windows": int(prior.sum()), "prior_alerts": int((prior & strict).sum())},

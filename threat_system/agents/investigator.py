@@ -70,7 +70,7 @@ class _Tools:
             self.spec["flow_stats"] = ("flow_stats", "Traffic statistics of the alert window.",
                                        lambda: ctx["flow"])
         if "ml" in ctx:
-            self.spec["ml_assessment"] = ("ml_assessment", "ML detector score and its strongest features.",
+            self.spec["ml_assessment"] = ("ml_assessment", "ML detector: score (0-1, higher = more attack-like); pct_of_normal_windows_scoring_this_high (small = rare on normal traffic); the features furthest from normal.",
                                           lambda: ctx["ml"])
         if "history" in ctx:
             self.spec["host_history"] = ("host_history", "What this source did earlier (prior windows).",
