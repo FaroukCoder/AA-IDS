@@ -108,6 +108,9 @@ const Cabinet = (() => {
     dns:        { id: 'DN', portrait: 'auditory'      },
     port_intel: { id: 'PI', portrait: 'visual_cortex' },
     reputation: { id: 'RP', portrait: 'logic_center'  },
+    flow_stats:    { id: 'FS', portrait: 'shivers'      },
+    ml_assessment: { id: 'ML', portrait: 'logic_center' },
+    host_history:  { id: 'HH', portrait: 'memory'       },
   };
 
   // ── Agent portrait mapping ────────────────────────────────────────────────
@@ -117,6 +120,9 @@ const Cabinet = (() => {
     DN: 'auditory',      // DNS    — listening to domain resolution
     PI: 'visual_cortex', // Port Intel — scanning / seeing open ports
     RP: 'logic_center',  // Reputation — logical reasoning about threat scores
+    FS: 'shivers',       // Flow stats — feels the traffic in the street
+    ML: 'logic_center',  // ML score — reasoning over the numbers
+    HH: 'memory',        // Host history — remembers what this host did before
   };
   const PORTRAIT_FALLBACK = 'shivers';
 

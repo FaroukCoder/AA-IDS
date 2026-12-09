@@ -35,11 +35,14 @@ const WS = (() => {
 
   // ── Voice display names ────────────────────────────────────────────────────
   const VOICE_NAMES = {
-    shivers:      'SHIVERS',
-    whois:        'VISUAL CORTEX',
-    dns:          'AUDITORY',
-    reputation:   'MEMORY',
-    port_intel:   'LOGIC CENTER',
+    // Same characters as the portraits in cabinet.js
+    whois:         'MEMORY',
+    dns:           'AUDITORY',
+    reputation:    'LOGIC CENTER',
+    port_intel:    'VISUAL CORTEX',
+    flow_stats:    'SHIVERS',
+    ml_assessment: 'LOGIC CENTER',
+    host_history:  'MEMORY',
     policy:       'THE RULEBOOK',
     orchestrator: '—',
   };

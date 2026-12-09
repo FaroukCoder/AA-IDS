@@ -123,11 +123,69 @@ def _voice_generic(agent_name: str, findings: dict, fallback: bool) -> str:
     return risk_note or f"Risk assessed as {risk_level}."
 
 
+# v2 tools return typed facts (framework/quarantine.py), not LLM prose.
+def _v2(fn_v1, fn_v2, key):
+    def voice(findings: dict, fallback: bool) -> str:
+        if findings.get("scope") == "private":
+            return "Internal address. Nothing to ask the outside world."
+        return fn_v2(findings) if key in findings and not fallback else fn_v1(findings, fallback)
+    return voice
+
+
+def _v2_whois(f: dict) -> str:
+    asn = f"AS{f['asn']}" if f.get("asn") else "no ASN"
+    return f"{asn}, {f.get('asn_country') or '??'}. Owner looks like {f['owner_type'].replace('_', ' ')}."
+
+
+def _v2_dns(f: dict) -> str:
+    if not f.get("has_ptr"):
+        return "No PTR record. The absence of a hostname is itself a signal."
+    if f.get("ptr_known_scanner"):
+        return "Hostname of a known internet-measurement service."
+    return "Generic hostname, the address baked into the name." if f.get("ptr_embeds_ip")         else "A named host. Someone set this up on purpose."
+
+
+def _v2_rep(f: dict) -> str:
+    if not f.get("available"):
+        return "AbuseIPDB unreachable. Operating without reputation data."
+    return (f"Abuse score {f.get('abuse_score')}/100, {f.get('total_reports')} reports. "
+            f"{f.get('usage_type')}.")
+
+
+def _voice_ports(findings: dict, fallback: bool) -> str:
+    if "services_targeted" in findings or fallback or not findings:
+        return _voice_port_intel(findings, fallback)
+    svcs = [v.get("service", "?") for v in findings.values() if isinstance(v, dict)]
+    return f"{len(svcs)} known services hit: {', '.join(svcs[:3]) or 'none'}."
+
+
+def _voice_flow(f: dict, fallback: bool) -> str:
+    if fallback or not f:
+        return "No traffic statistics for this window."
+    return ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in list(f.items())[:3]) + "."
+
+
+def _voice_ml(f: dict, fallback: bool) -> str:
+    if fallback or "score" not in f:
+        return "The model has nothing to say."
+    feats = ", ".join(str(x) for x in (f.get("top_features") or [])[:2])
+    return f"Model score {f['score']:.2f}." + (f" Leaning on {feats}." if feats else "")
+
+
+def _voice_history(f: dict, fallback: bool) -> str:
+    if fallback or not f:
+        return "I don't remember this one."
+    return f"Seen before: {f.get('prior_windows', 0)} windows, {f.get('prior_alerts', 0)} alerts."
+
+
 _VOICE_MAP = {
-    "whois":      _voice_whois,
-    "dns":        _voice_dns,
-    "reputation": _voice_reputation,
-    "port_intel": _voice_port_intel,
+    "whois":         _v2(_voice_whois, _v2_whois, "owner_type"),
+    "dns":           _v2(_voice_dns, _v2_dns, "has_ptr"),
+    "reputation":    _v2(_voice_reputation, _v2_rep, "available"),
+    "port_intel":    _voice_ports,
+    "flow_stats":    _voice_flow,
+    "ml_assessment": _voice_ml,
+    "host_history":  _voice_history,
 }
 
 

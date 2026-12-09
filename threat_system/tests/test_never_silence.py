@@ -53,3 +53,14 @@ def test_weak_alert_can_still_be_triaged_away():
     ev = Event(event_id="e", src_ip="203.0.113.66", event_type="port_scan", detector_score=0.3)
     res = InvestigatorResult(classification="benign", confidence=0.9, recommended_action="log_only")
     assert gate.check(res, ev).final_action == "log_only"
+
+
+def test_confident_alert_skips_the_llm():
+    from unittest.mock import patch
+    from ..framework.pipeline import ThreatPipeline
+    p = ThreatPipeline()
+    ev = Event(event_id="e", src_ip="45.33.32.156", event_type="port_scan", detector_score=0.95)
+    with patch.object(p.orchestrator, "run") as llm:
+        action = p.run_event(ev)
+    llm.assert_not_called()
+    assert action.final_action == "alert_admin"
