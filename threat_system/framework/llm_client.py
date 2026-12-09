@@ -121,7 +121,7 @@ def call(system: str, user: str) -> dict[str, Any]:
     # timeout prevents indefinite hangs on slow or unresponsive models.
     client = openai.OpenAI(
         base_url=settings.llm_base_url,
-        api_key=settings.nvidia_api_key,
+        api_key=settings.llm_api_key,
         timeout=settings.llm_timeout,
     )
 

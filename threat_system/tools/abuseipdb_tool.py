@@ -45,6 +45,8 @@ class AbuseIPDBTool:
         cache = _load_cache()
         if ip in cache:
             return cache[ip]
+        if not self._api_key:
+            return {"error": "ABUSEIPDB_KEY not set", "fallback": True}
 
         try:
             response = requests.get(

@@ -9,7 +9,7 @@ import openai
 
 from threat_system.config.settings import settings as s
 
-c = openai.OpenAI(base_url=s.llm_base_url, api_key=s.nvidia_api_key, timeout=120)
+c = openai.OpenAI(base_url=s.llm_base_url, api_key=s.llm_api_key, timeout=120)
 print(sorted(m.id for m in c.models.list().data))
 msg = [{"role": "system", "content": "Respond with valid JSON only. No prose."},
        {"role": "user", "content": "Event: 1000 distinct TCP ports probed from 203.0.113.66 in 9.8 s. "
