@@ -108,6 +108,45 @@ def _parse_json(text: str) -> dict[str, Any]:
     raise LLMOutputError(f"Failed to parse LLM output as JSON: {text[:200]}")
 
 
+def chat(messages: list[dict], tools: list[dict] | None = None) -> dict[str, Any]:
+    """One tool-calling turn (v2 investigator). No cache: every call is real.
+
+    Returns {"content": str, "tool_calls": [{"id", "name", "arguments"}], "usage": {...}}.
+    """
+    client = openai.OpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key,
+                           timeout=settings.llm_timeout)
+    kwargs: dict[str, Any] = {"model": settings.llm_model, "messages": messages,
+                              "temperature": 0, "max_tokens": 2048, "seed": 0}
+    if tools:
+        kwargs["tools"] = tools
+    last: Exception | None = None
+    for attempt in range(3):
+        with _api_semaphore:
+            try:
+                r = client.chat.completions.create(**kwargs)
+                break
+            except openai.APIStatusError as e:
+                if e.status_code < 500:
+                    raise
+                last = e
+            except openai.APIConnectionError as e:
+                last = e
+        time.sleep(3 * (attempt + 1))
+    else:
+        raise last or LLMOutputError("chat failed")
+    m = r.choices[0].message
+    calls = [{"id": c.id, "name": c.function.name, "arguments": c.function.arguments or "{}"}
+             for c in (m.tool_calls or [])]
+    u = r.usage
+    return {"content": _clean_content(m.content or ""), "tool_calls": calls,
+            "usage": {"prompt": getattr(u, "prompt_tokens", 0) or 0,
+                      "completion": getattr(u, "completion_tokens", 0) or 0}}
+
+
+def parse_json(text: str) -> dict[str, Any]:
+    return _parse_json(_clean_content(text))
+
+
 def call(system: str, user: str) -> dict[str, Any]:
     key = _cache_key(system, user)
 

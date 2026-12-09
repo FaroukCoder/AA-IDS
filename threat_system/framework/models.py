@@ -41,6 +41,11 @@ class InvestigatorResult:
     auto_escalated: bool = False
     injection_signals: list[str] = field(default_factory=list)
     llm_error: bool = False   # set only by the orchestrator's fail-safe paths
+    # v2 cost and faithfulness telemetry (measured, reported in evaluation/)
+    llm_calls: int = 0
+    tokens: int = 0
+    evidence_cited: int = 0      # facts the verdict quotes from tool output
+    evidence_supported: int = 0  # ...that match what the tool actually returned
 
 
 @dataclass
