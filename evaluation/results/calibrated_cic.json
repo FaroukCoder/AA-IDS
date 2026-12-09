@@ -1,0 +1,403 @@
+{
+  "protocol": "Calibrate every tier on a held-out training day, then test on unseen days.\n\nProtocol (no test data touches any decision):\n  fit ML        : Monday + Tuesday flows\n  calibrate     : Wednesday windows. Rule thresholds and ML window threshold are set\n                  so that each reaches <= 1% false-positive rate on BENIGN Wednesday windows\n  test          : Thursday + Friday windows (attack families never seen before)",
+  "env": {
+    "python": "3.11.9",
+    "sklearn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "machine": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "date": "2026-12-08"
+  },
+  "thresholds_v1": {
+    "port_scan_ports": 10,
+    "spike_records": 100,
+    "failed_records": 20
+  },
+  "thresholds_calibrated": {
+    "port_scan_ports": 6,
+    "spike_records": 314,
+    "failed_records": 437
+  },
+  "calibration_benign_window_fpr": 0.0062,
+  "ml": {
+    "random_forest": {
+      "window_threshold": 0.020000000000000004,
+      "wednesday_attack_window_recall": 0.0732
+    },
+    "lightgbm": {
+      "window_threshold": 8.564845176964012e-08,
+      "wednesday_attack_window_recall": 0.0
+    }
+  },
+  "union_ml_model": "random_forest",
+  "calibration_windows": {
+    "benign": 4859,
+    "attack": 82
+  },
+  "test_windows": {
+    "total": 9275,
+    "attack": 339
+  },
+  "consistency_with_production_sentinel": "exact (asserted)",
+  "tiers": {
+    "sentinel_v1": {
+      "tp": 119,
+      "fp": 1851,
+      "tn": 7085,
+      "fn": 220,
+      "precision": 0.060406,
+      "recall": 0.351032,
+      "f1": 0.103075,
+      "fpr": 0.20714,
+      "mcc": 0.066019,
+      "accuracy": 0.776712,
+      "false_alerts_per_day": 925.5,
+      "bootstrap_by_src_ip": {
+        "f1_95ci": [
+          0.022271,
+          0.189971
+        ],
+        "fpr_95ci": [
+          0.16779,
+          0.236971
+        ],
+        "clusters": 16,
+        "resampling": "clustered"
+      },
+      "per_class": {
+        "BENIGN": {
+          "windows": 8936,
+          "detected": 1851,
+          "rate": 0.2071
+        },
+        "Botnet": {
+          "windows": 177,
+          "detected": 34,
+          "rate": 0.1921
+        },
+        "DDoS": {
+          "windows": 21,
+          "detected": 21,
+          "rate": 1.0
+        },
+        "Infiltration": {
+          "windows": 16,
+          "detected": 6,
+          "rate": 0.375
+        },
+        "Infiltration - Portscan": {
+          "windows": 42,
+          "detected": 39,
+          "rate": 0.9286
+        },
+        "Portscan": {
+          "windows": 21,
+          "detected": 19,
+          "rate": 0.9048
+        },
+        "Web Attack - Brute Force": {
+          "windows": 40,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - SQL Injection": {
+          "windows": 4,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - XSS": {
+          "windows": 18,
+          "detected": 0,
+          "rate": 0.0
+        }
+      }
+    },
+    "sentinel_calibrated": {
+      "tp": 72,
+      "fp": 54,
+      "tn": 8882,
+      "fn": 267,
+      "precision": 0.571429,
+      "recall": 0.212389,
+      "f1": 0.309677,
+      "fpr": 0.006043,
+      "mcc": 0.3345,
+      "accuracy": 0.965391,
+      "false_alerts_per_day": 27.0,
+      "bootstrap_by_src_ip": {
+        "f1_95ci": [
+          0.011457,
+          0.484374
+        ],
+        "fpr_95ci": [
+          0.002471,
+          0.011872
+        ],
+        "clusters": 16,
+        "resampling": "clustered"
+      },
+      "per_class": {
+        "BENIGN": {
+          "windows": 8936,
+          "detected": 54,
+          "rate": 0.006
+        },
+        "Botnet": {
+          "windows": 177,
+          "detected": 2,
+          "rate": 0.0113
+        },
+        "DDoS": {
+          "windows": 21,
+          "detected": 21,
+          "rate": 1.0
+        },
+        "Infiltration": {
+          "windows": 16,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Infiltration - Portscan": {
+          "windows": 42,
+          "detected": 38,
+          "rate": 0.9048
+        },
+        "Portscan": {
+          "windows": 21,
+          "detected": 11,
+          "rate": 0.5238
+        },
+        "Web Attack - Brute Force": {
+          "windows": 40,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - SQL Injection": {
+          "windows": 4,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - XSS": {
+          "windows": 18,
+          "detected": 0,
+          "rate": 0.0
+        }
+      }
+    },
+    "ml_calibrated_random_forest": {
+      "tp": 66,
+      "fp": 84,
+      "tn": 8852,
+      "fn": 273,
+      "precision": 0.44,
+      "recall": 0.19469,
+      "f1": 0.269939,
+      "fpr": 0.0094,
+      "mcc": 0.275652,
+      "accuracy": 0.961509,
+      "false_alerts_per_day": 42.0,
+      "bootstrap_by_src_ip": {
+        "f1_95ci": [
+          0.010414,
+          0.538148
+        ],
+        "fpr_95ci": [
+          0.005264,
+          0.014908
+        ],
+        "clusters": 16,
+        "resampling": "clustered"
+      },
+      "per_class": {
+        "BENIGN": {
+          "windows": 8936,
+          "detected": 84,
+          "rate": 0.0094
+        },
+        "Botnet": {
+          "windows": 177,
+          "detected": 2,
+          "rate": 0.0113
+        },
+        "DDoS": {
+          "windows": 21,
+          "detected": 8,
+          "rate": 0.381
+        },
+        "Infiltration": {
+          "windows": 16,
+          "detected": 8,
+          "rate": 0.5
+        },
+        "Infiltration - Portscan": {
+          "windows": 42,
+          "detected": 41,
+          "rate": 0.9762
+        },
+        "Portscan": {
+          "windows": 21,
+          "detected": 7,
+          "rate": 0.3333
+        },
+        "Web Attack - Brute Force": {
+          "windows": 40,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - SQL Injection": {
+          "windows": 4,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - XSS": {
+          "windows": 18,
+          "detected": 0,
+          "rate": 0.0
+        }
+      }
+    },
+    "ml_calibrated_lightgbm": {
+      "tp": 46,
+      "fp": 57,
+      "tn": 8879,
+      "fn": 293,
+      "precision": 0.446602,
+      "recall": 0.135693,
+      "f1": 0.208145,
+      "fpr": 0.006379,
+      "mcc": 0.231562,
+      "accuracy": 0.962264,
+      "false_alerts_per_day": 28.5,
+      "bootstrap_by_src_ip": {
+        "f1_95ci": [
+          0.0,
+          0.350916
+        ],
+        "fpr_95ci": [
+          0.003358,
+          0.009599
+        ],
+        "clusters": 16,
+        "resampling": "clustered"
+      },
+      "per_class": {
+        "BENIGN": {
+          "windows": 8936,
+          "detected": 57,
+          "rate": 0.0064
+        },
+        "Botnet": {
+          "windows": 177,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "DDoS": {
+          "windows": 21,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Infiltration": {
+          "windows": 16,
+          "detected": 2,
+          "rate": 0.125
+        },
+        "Infiltration - Portscan": {
+          "windows": 42,
+          "detected": 25,
+          "rate": 0.5952
+        },
+        "Portscan": {
+          "windows": 21,
+          "detected": 19,
+          "rate": 0.9048
+        },
+        "Web Attack - Brute Force": {
+          "windows": 40,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - SQL Injection": {
+          "windows": 4,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - XSS": {
+          "windows": 18,
+          "detected": 0,
+          "rate": 0.0
+        }
+      }
+    },
+    "calibrated_union": {
+      "tp": 88,
+      "fp": 135,
+      "tn": 8801,
+      "fn": 251,
+      "precision": 0.394619,
+      "recall": 0.259587,
+      "f1": 0.313167,
+      "fpr": 0.015107,
+      "mcc": 0.299495,
+      "accuracy": 0.958383,
+      "false_alerts_per_day": 67.5,
+      "bootstrap_by_src_ip": {
+        "f1_95ci": [
+          0.015926,
+          0.52792
+        ],
+        "fpr_95ci": [
+          0.009657,
+          0.021742
+        ],
+        "clusters": 16,
+        "resampling": "clustered"
+      },
+      "per_class": {
+        "BENIGN": {
+          "windows": 8936,
+          "detected": 135,
+          "rate": 0.0151
+        },
+        "Botnet": {
+          "windows": 177,
+          "detected": 4,
+          "rate": 0.0226
+        },
+        "DDoS": {
+          "windows": 21,
+          "detected": 21,
+          "rate": 1.0
+        },
+        "Infiltration": {
+          "windows": 16,
+          "detected": 8,
+          "rate": 0.5
+        },
+        "Infiltration - Portscan": {
+          "windows": 42,
+          "detected": 42,
+          "rate": 1.0
+        },
+        "Portscan": {
+          "windows": 21,
+          "detected": 13,
+          "rate": 0.619
+        },
+        "Web Attack - Brute Force": {
+          "windows": 40,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - SQL Injection": {
+          "windows": 4,
+          "detected": 0,
+          "rate": 0.0
+        },
+        "Web Attack - XSS": {
+          "windows": 18,
+          "detected": 0,
+          "rate": 0.0
+        }
+      }
+    }
+  }
+}

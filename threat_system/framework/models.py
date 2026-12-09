@@ -21,6 +21,7 @@ class AgentReport:
     confidence: float = 0.0
     error: str = ""
     fallback: bool = False
+    injection_signals: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -32,6 +33,8 @@ class InvestigatorResult:
     reasoning: str = ""
     recommended_action: str = "log_only"
     auto_escalated: bool = False
+    injection_signals: list[str] = field(default_factory=list)
+    llm_error: bool = False   # set only by the orchestrator's fail-safe paths
 
 
 @dataclass

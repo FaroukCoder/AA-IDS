@@ -36,6 +36,20 @@ HTTP_PORT  = 8765
 WS_PORT    = 8766
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 
+# Only the dashboard's own origin may drive the API / read the stream. Blocks
+# cross-site requests from other tabs and DNS-rebinding (Host is checked too).
+ALLOWED_HOSTS   = {f"localhost:{HTTP_PORT}", f"127.0.0.1:{HTTP_PORT}"}
+ALLOWED_ORIGINS = {f"http://{h}" for h in ALLOWED_HOSTS}
+MAX_BODY_BYTES  = 64 * 1024
+STATIC_TYPES    = {".html", ".js", ".css", ".png", ".jpg", ".svg", ".ico", ".mp4", ".webm",
+                   ".json", ".woff", ".woff2"}
+_run_slots      = threading.BoundedSemaphore(2)   # concurrent pipeline runs
+
+
+def _request_allowed(host: str | None, origin: str | None) -> bool:
+    """Host must be the dashboard; Origin, when a browser sends one, must match it."""
+    return host in ALLOWED_HOSTS and (origin is None or origin in ALLOWED_ORIGINS)
+
 # ------------------------------------------------------------------
 # Shared WebSocket client registry
 # ------------------------------------------------------------------
@@ -212,7 +226,9 @@ def _run_ws_thread() -> None:
     asyncio.set_event_loop(loop)
 
     async def _server_forever() -> None:
-        async with websockets.serve(_ws_handler, "localhost", WS_PORT):
+        # origins: browsers must come from the dashboard; None = non-browser local client.
+        async with websockets.serve(_ws_handler, "localhost", WS_PORT,
+                                    origins=[*sorted(ALLOWED_ORIGINS), None]):
             print(f"  WebSocket   -> ws://localhost:{WS_PORT}", flush=True)
             _ws_loop.__setattr__("_vis_ready", True)   # mark ready
             await asyncio.Future()
@@ -257,18 +273,57 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
+    def _reject(self, status: int) -> None:
+        self.close_connection = True
+        self.send_response(status)
+        self.send_header("Content-Length", "0")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+    def _drain(self, length: int, limit: int = 1 << 20) -> None:
+        """Read (and drop) an unwanted body so the client sees our status, not a TCP reset."""
+        remaining = min(length, limit)
+        while remaining > 0:
+            chunk = self.rfile.read(min(remaining, 65536))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+
+    def do_HEAD(self) -> None:                              # type: ignore[override]
+        if not _request_allowed(self.headers.get("Host"), self.headers.get("Origin")):
+            return self._reject(403)
+        super().do_HEAD()
+
     def do_GET(self) -> None:                               # type: ignore[override]
+        if not _request_allowed(self.headers.get("Host"), self.headers.get("Origin")):
+            return self._reject(403)
         if self.path == "/api/history":
             self._json_response(_history_payload())
-        else:
-            super().do_GET()
+            return
+        ext = os.path.splitext(self.path.split("?", 1)[0])[1].lower()
+        if ext and ext not in STATIC_TYPES:
+            return self._reject(404)
+        super().do_GET()
 
     def do_POST(self) -> None:                              # type: ignore[override]
-        length  = int(self.headers.get("Content-Length", 0))
-        body    = self.rfile.read(length) if length else b"{}"
+        if not _request_allowed(self.headers.get("Host"), self.headers.get("Origin")):
+            return self._reject(403)
+        # application/json forces a CORS preflight for any cross-site caller.
+        if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+            return self._reject(415)
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            return self._reject(400)
+        if not 0 <= length <= MAX_BODY_BYTES:
+            self._drain(max(length, 0))
+            return self._reject(413)
+        body = self.rfile.read(length) if length else b"{}"
         try:
             payload = json.loads(body)
         except Exception:
+            payload = {}
+        if not isinstance(payload, dict):
             payload = {}
 
         if self.path == "/api/run":
@@ -284,7 +339,6 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 
@@ -292,7 +346,17 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         if _run_handler is None:
             self._json_response({"ok": False, "error": "No run handler registered"}, 503)
             return
-        threading.Thread(target=_run_handler, args=(payload,), daemon=True).start()
+        if not _run_slots.acquire(blocking=False):
+            self._json_response({"ok": False, "error": "busy: too many concurrent runs"}, 429)
+            return
+
+        def _guarded() -> None:
+            try:
+                _run_handler(payload)
+            finally:
+                _run_slots.release()
+
+        threading.Thread(target=_guarded, daemon=True).start()
         self._json_response({"ok": True})
 
 

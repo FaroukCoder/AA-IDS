@@ -4,7 +4,13 @@ Multi-agent AI system that detects and classifies network threats in real time.
 
 **Pipeline:** Sentinel (rule engine) → Orchestrator (LLM) → Specialist agents (WHOIS, DNS, Port Intel, Reputation) → Policy Agent → Executor
 
-**Stack:** Python 3.11 · Anthropic SDK (claude-sonnet-4-6) · Scapy · Rich · pytest
+**Stack:** Python 3.11 · any OpenAI-compatible LLM endpoint (NVIDIA API or a local
+llama.cpp server, set via `LLM_BASE_URL` / `LLM_MODEL`) · LightGBM · Scapy · Rich · pytest
+
+**Evidence:** every accuracy, security and speed number for this project comes from
+[`evaluation/`](evaluation/README.md): public benchmarks (corrected CIC-IDS2017,
+UNSW-NB15), a written protocol, and generated tables in
+[`evaluation/RESULTS.md`](evaluation/RESULTS.md).
 
 ---
 
@@ -28,7 +34,7 @@ py -m threat_system.server
 
 ## Live Mode — Docker Attack Simulation
 
-Replaces the simulator with real network traffic: a Kali attacker container
+Replaces the simulator with real network traffic: a Python (Debian slim) attacker container
 attacks an Ubuntu victim container, Scapy captures packets, and the pipeline
 responds in real time.
 
@@ -112,7 +118,7 @@ threat_system/
 ├── prompts/         .txt prompt templates
 ├── simulator/       Synthetic scenario generator (no Docker needed)
 ├── skills/          .md domain guidelines loaded at runtime
-├── tests/           pytest test suite (94 tests)
+├── tests/           pytest suite (unit, equivalence, security; no API key needed)
 ├── tools/           Raw data fetchers (WHOIS, DNS, AbuseIPDB)
 ├── visualizer/      Browser dashboard (WebSocket + static HTML/JS)
 ├── demo.py          One-command demo — run as: py -m threat_system.demo
@@ -124,7 +130,7 @@ docker/
 ├── docker-compose.yml
 ├── run_attack.py         Convenience attack launcher
 ├── spoof_attack.py       Interactive spoofed-IP attack runner
-├── attacker/             Kali container + attack scripts
+├── attacker/             attacker container (python:3.11-slim) + attack scripts
 └── victim/               Ubuntu container + Scapy capture
 ```
 

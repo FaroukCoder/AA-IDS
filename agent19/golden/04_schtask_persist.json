@@ -1,0 +1,31 @@
+{
+  "agent": "Threat-Hunting Hypothesis #19",
+  "summary": "Hunt for scheduled-task persistence created on servers (T1053.005).",
+  "severity": "medium",
+  "confidence": 0.6,
+  "evidence": [
+    "An adversary is establishing persistence via scheduled tasks on production servers.",
+    "scheduled tasks",
+    "production servers"
+  ],
+  "attck": [
+    "T1053.005"
+  ],
+  "recommendation": "Run the proposed Sigma/KQL over the last 30 days on the server group, then work the checklist. These queries are proposals only and are NOT executed by this agent.",
+  "recommendation_status": "proposed",
+  "rationale": "'scheduled tasks' + 'persistence' drove the Scheduled Task/Job mapping; generic server scope set severity medium.",
+  "sigma_rules": [
+    "title: Scheduled Task Creation via schtasks\nstatus: experimental\nlogsource:\n  product: windows\n  service: sysmon\n  category: process_creation\ndetection:\n  selection:\n    Image|endswith: '\\schtasks.exe'\n    CommandLine|contains: '/create'\n  condition: selection\nfalsepositives:\n  - Software installers and approved admin automation\nlevel: medium"
+  ],
+  "kql_queries": [
+    "DeviceProcessEvents\n| where Timestamp > ago(30d)\n| where FileName =~ 'schtasks.exe'\n| where ProcessCommandLine has '/create'\n| project Timestamp, DeviceName, AccountName, ProcessCommandLine, InitiatingProcessParentFileName\n| order by Timestamp desc"
+  ],
+  "checklist": [
+    "1. Confirm the server group scope. (stop: if no server telemetry, STOP \u2014 not testable.)",
+    "2. Run the KQL over 30 days. (stop: if no schtasks /create events, STOP \u2014 unsupported.)",
+    "3. For hits, compare task name/binary against the approved automation inventory. (falsifier: if every task is inventoried, hypothesis DISPROVEN.)",
+    "4. Inspect the task action for LOLBins or user-writable paths.",
+    "5. Correlate creating account with change-management records.",
+    "6. If unapproved tasks remain, hand off to the analysis agent; do not act on this design alone."
+  ]
+}

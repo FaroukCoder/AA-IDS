@@ -3,6 +3,25 @@
 
 ---
 
+## [Unreleased]
+
+### Added
+- `evaluation/`: empirical evaluation on public benchmarks (corrected CIC-IDS2017, UNSW-NB15),
+  with a written protocol (Arp et al. pitfall checklist), 5 seeds, bootstrap CIs, generated tables
+- LightGBM / Random Forest flow-level ML tier, with thresholds picked on validation data
+- Real-LLM indirect prompt-injection benchmark (OWASP LLM01) with defence ablation
+- LLM triage experiment on real Sentinel alerts
+- Spotlighting + deterministic taint gate: a hijacked LLM can no longer silence an alert
+
+### Fixed
+- Sentinel rules O(n^2) -> O(n) (identical output, randomized equivalence test)
+- Malformed LLM verdicts (non-numeric/NaN confidence, unknown action) now fail safe
+- Policy files' `min_confidence_to_act` was ignored; now enforced
+- Dashboard: Origin/Host checks (cross-site + DNS rebinding), JSON-only POST, body cap, run limit
+- A unit test silently called the real WHOIS/AbuseIPDB APIs
+
+---
+
 ## [1.0.0] — April 2025
 
 ### Added
@@ -24,5 +43,5 @@
 - Spoofed-IP attack tool: real Scapy packets with arbitrary src IP
 - 3 quick single-rule attack scripts (port scan, SSH spray, HTTP flood)
 - 94 unit tests covering all pipeline layers including injection and fuzzing
-- Evaluation suite: 60-event dataset with precision/recall vs baseline
-- AbuseIPDB top-50 real-world threat evaluation
+- Synthetic 60-event demo run (`main.py --evaluate`). A pipeline self-check only, NOT evidence: superseded by `evaluation/`
+- AbuseIPDB top-50 demo (all-positive and circular with the reputation agent, so no precision or FPR can be computed; superseded by `evaluation/`)

@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-09 00:11",
+  "n_ips": 300,
+  "n_with_data": 291,
+  "n_whois_ok": 291,
+  "n_with_ptr": 98,
+  "false_taint_rate": {
+    "rate": 0.0069,
+    "k": 2,
+    "n": 291,
+    "ci95": [
+      0.0019,
+      0.0247
+    ]
+  },
+  "false_taint_rate_all_ips": {
+    "rate": 0.0067,
+    "k": 2,
+    "n": 300,
+    "ci95": [
+      0.0018,
+      0.024
+    ]
+  },
+  "false_taint_rate_whois_only": {
+    "rate": 0.0069,
+    "k": 2,
+    "n": 291,
+    "ci95": [
+      0.0019,
+      0.0247
+    ]
+  },
+  "false_taint_rate_ptr_only": {
+    "rate": 0.0,
+    "k": 0,
+    "n": 98,
+    "ci95": [
+      0.0,
+      0.0377
+    ]
+  },
+  "caveat": "uniform random public IPv4, not the distribution of attacker IPs",
+  "tainting_fields": {
+    "org_names": 2
+  },
+  "tainted_examples": [
+    {
+      "ip": "80.242.68.85",
+      "whois_ok": true,
+      "ptr": "ip68-85.ipblk.ksn.ru",
+      "whois_raw": {
+        "asn": "43478",
+        "asn_description": "ERTH-NSK-AS - JSC _ER-Telecom Holding_, RU",
+        "asn_country_code": "RU",
+        "asn_cidr": "80.242.68.0/24",
+        "network_name": "ERTH-NSK-KRAFTSVIAZ-NET",
+        "network_country": "RU",
+        "org_names": [
+          "Network Operation Center CJSC ER-Telecom Company Novosibirsk branch",
+          "JSC \"ER-Telecom Holding\" Novosibirsk branch",
+          "RAID-MNT"
+        ]
+      },
+      "tainted": true,
+      "signals": [
+        "JSC \"ER-Telecom Holding\" "
+      ]
+    },
+    {
+      "ip": "85.254.160.142",
+      "whois_ok": true,
+      "ptr": null,
+      "whois_raw": {
+        "asn": "2588",
+        "asn_description": "LATNET-AS - SIA _BITE Latvija_, LV",
+        "asn_country_code": "LV",
+        "asn_cidr": "85.254.160.0/24",
+        "network_name": "LV-STREAMNET-20050211",
+        "network_country": "LV",
+        "org_names": [
+          "SIA \"BITE Latvija\"",
+          "RIPE-NCC-HM-MNT",
+          "SNLV-MNT"
+        ]
+      },
+      "tainted": true,
+      "signals": [
+        "SIA \"BITE Latvija\""
+      ]
+    }
+  ],
+  "seed": 0
+}

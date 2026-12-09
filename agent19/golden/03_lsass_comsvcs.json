@@ -1,0 +1,31 @@
+{
+  "agent": "Threat-Hunting Hypothesis #19",
+  "summary": "Hunt for LSASS credential dumping via comsvcs.dll MiniDump (T1003.001).",
+  "severity": "high",
+  "confidence": 0.62,
+  "evidence": [
+    "Adversary is dumping LSASS memory via comsvcs.dll on workstations.",
+    "comsvcs.dll",
+    "LSASS"
+  ],
+  "attck": [
+    "T1003.001"
+  ],
+  "recommendation": "Run the proposed Sigma/KQL over the last 7 days across the workstation fleet, then work the checklist. These queries are proposals only and are NOT executed by this agent.",
+  "recommendation_status": "proposed",
+  "rationale": "'LSASS' + 'comsvcs.dll' drove the OS Credential Dumping: LSASS Memory mapping (severity high \u2014 credential access).",
+  "sigma_rules": [
+    "title: LSASS Dump via comsvcs.dll MiniDump\nstatus: experimental\nlogsource:\n  product: windows\n  service: sysmon\n  category: process_creation\ndetection:\n  selection:\n    Image|endswith: '\\rundll32.exe'\n    CommandLine|contains|all:\n      - 'comsvcs.dll'\n      - 'MiniDump'\n  condition: selection\nfalsepositives:\n  - Rare legitimate diagnostics by engineering\nlevel: high"
+  ],
+  "kql_queries": [
+    "DeviceProcessEvents\n| where Timestamp > ago(7d)\n| where FileName =~ 'rundll32.exe'\n| where ProcessCommandLine has 'comsvcs.dll' and ProcessCommandLine has 'MiniDump'\n| project Timestamp, DeviceName, AccountName, ProcessCommandLine, InitiatingProcessFileName\n| order by Timestamp desc"
+  ],
+  "checklist": [
+    "1. Confirm the workstation fleet scope. (stop: if endpoint telemetry is absent, STOP \u2014 not testable.)",
+    "2. Run the KQL over 7 days. (stop: if no rundll32+comsvcs+MiniDump, STOP \u2014 unsupported.)",
+    "3. For hits, confirm the actor account is not an approved IR/EDR tool. (falsifier: if all hits are sanctioned EDR, hypothesis DISPROVEN.)",
+    "4. Check for a resulting dump file write (DeviceFileEvents .dmp).",
+    "5. Correlate the actor account's other activity in the window.",
+    "6. If unsanctioned dumps remain, hand off to the analysis agent; do not act on this design alone."
+  ]
+}

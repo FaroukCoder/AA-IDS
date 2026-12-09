@@ -1,0 +1,1 @@
+SCOPE_ERROR: This request is outside Threat-Hunting Hypothesis's scope (it designs hunts, it does not run or analyse them). Please dispatch the appropriate agent.

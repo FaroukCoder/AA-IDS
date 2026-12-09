@@ -1,0 +1,32 @@
+{
+  "agent": "Threat-Hunting Hypothesis #19",
+  "summary": "Hunt for DNS-over-HTTPS C2 beaconing from a finance workstation (T1071.004/T1572).",
+  "severity": "high",
+  "confidence": 0.6,
+  "evidence": [
+    "An attacker is using DNS-over-HTTPS for C2 from a finance workstation.",
+    "DNS-over-HTTPS",
+    "finance workstation"
+  ],
+  "attck": [
+    "T1071.004",
+    "T1572"
+  ],
+  "recommendation": "Run the proposed Sigma/KQL over the last 7 days on the finance workstation segment, then work the checklist. These queries are proposals only and are NOT executed by this agent.",
+  "recommendation_status": "proposed",
+  "rationale": "'DNS-over-HTTPS' drove the DNS C2 / protocol-tunneling mapping; 'finance workstation' set severity high as a sensitive asset.",
+  "sigma_rules": [
+    "title: Possible DNS-over-HTTPS C2 Channel\nstatus: experimental\nlogsource:\n  product: windows\n  service: sysmon\n  category: network_connection\ndetection:\n  selection:\n    DestinationPort: 443\n    DestinationHostname:\n      - 'cloudflare-dns.com'\n      - 'dns.google'\n      - 'mozilla.cloudflare-dns.com'\n  condition: selection\nfalsepositives:\n  - Browsers or OS resolvers legitimately configured for DoH\nlevel: medium"
+  ],
+  "kql_queries": [
+    "DeviceNetworkEvents\n| where Timestamp > ago(7d)\n| where RemotePort in (443, 53)\n| where RemoteUrl has_any ('cloudflare-dns.com','dns.google','mozilla.cloudflare-dns.com')\n| project Timestamp, DeviceName, InitiatingProcessFileName, RemoteIP, RemoteUrl, RemotePort\n| order by Timestamp desc"
+  ],
+  "checklist": [
+    "1. Confirm the finance workstation is in scope and active. (stop: if decommissioned, STOP \u2014 not testable here.)",
+    "2. Run the KQL over 7 days. (stop: if zero connections to known DoH endpoints, STOP \u2014 unsupported for this window; widen once before discarding.)",
+    "3. For hits, confirm the initiating process is NOT an approved DoH browser/resolver. (falsifier: if every hit is allow-listed, hypothesis DISPROVEN.)",
+    "4. Check beaconing regularity (fixed-interval connections) on surviving hits.",
+    "5. Compare destination volume against the asset's baseline.",
+    "6. If suspicious hits remain, hand off to the analysis agent; do not act on this design alone."
+  ]
+}

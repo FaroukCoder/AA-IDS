@@ -1,0 +1,33 @@
+{
+  "agent": "Threat-Hunting Hypothesis #19",
+  "summary": "Hunt for certutil LOLBin payload downloads on developer endpoints (T1105/T1140).",
+  "severity": "medium",
+  "confidence": 0.65,
+  "evidence": [
+    "Adversary is using certutil to download payloads on developer endpoints.",
+    "certutil",
+    "developer endpoints"
+  ],
+  "attck": [
+    "T1105",
+    "T1140",
+    "T1059"
+  ],
+  "recommendation": "Run the proposed Sigma/KQL over the last 14 days on the developer endpoint group, then work the checklist. These queries are proposals only and are NOT executed by this agent.",
+  "recommendation_status": "proposed",
+  "rationale": "'certutil' + 'download payloads' drove the Ingress Tool Transfer / decode mapping on a generic developer host (severity medium).",
+  "sigma_rules": [
+    "title: Certutil Download / Decode (LOLBin)\nstatus: experimental\nlogsource:\n  product: windows\n  service: sysmon\n  category: process_creation\ndetection:\n  selection:\n    Image|endswith: '\\certutil.exe'\n    CommandLine|contains:\n      - '-urlcache'\n      - '-decode'\n      - '-f http'\n  condition: selection\nfalsepositives:\n  - Legitimate certificate operations by admins\nlevel: high"
+  ],
+  "kql_queries": [
+    "DeviceProcessEvents\n| where Timestamp > ago(14d)\n| where FileName =~ 'certutil.exe'\n| where ProcessCommandLine has_any ('-urlcache','-decode','-f http')\n| project Timestamp, DeviceName, AccountName, ProcessCommandLine, InitiatingProcessFileName\n| order by Timestamp desc"
+  ],
+  "checklist": [
+    "1. Scope to the developer endpoint group. (stop: if no such group exists, STOP \u2014 confirm scope first.)",
+    "2. Run the KQL over 14 days. (stop: if no certutil with download/decode flags, STOP \u2014 unsupported.)",
+    "3. For hits, confirm the URL is external/untrusted. (falsifier: if all URLs are internal artifact mirrors, hypothesis DISPROVEN.)",
+    "4. Check the parent process (script/office spawning certutil raises suspicion).",
+    "5. Correlate any downloaded file path with later execution.",
+    "6. If untrusted downloads remain, hand off to the analysis agent; do not act on this design alone."
+  ]
+}

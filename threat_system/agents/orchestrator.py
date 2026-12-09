@@ -9,9 +9,23 @@ _CTRL_RE = re.compile(r"[\x00-\x1f\x7f\n\r]")
 
 from ..framework.base_agent import BaseAgent
 from ..framework.models import Event, AgentReport, InvestigatorResult
-from ..framework import llm_client
+from ..framework import llm_client, untrusted
 from ..framework.registry import get_registry
 from ..config.settings import settings
+
+
+VALID_ACTIONS = frozenset({"block_ip", "alert_admin", "log_only", "escalate_human"})
+
+
+def _parse_confidence(raw) -> float:
+    """LLM confidence -> [0, 1]; anything unparseable or non-finite -> 0.0 (escalates)."""
+    try:
+        c = float(raw)
+    except (TypeError, ValueError):
+        return 0.0
+    if c != c or c in (float("inf"), float("-inf")):  # NaN/inf
+        return 0.0
+    return min(max(c, 0.0), 1.0)
 
 
 def _load_prompt(name: str) -> str:
@@ -77,6 +91,7 @@ class OrchestratorAgent(BaseAgent):
                 reasoning=f"LLM Dispatch Failed: {e}",
                 recommended_action="escalate_human",
                 auto_escalated=True,
+                llm_error=True,
             )
 
         # Validate — reject any unregistered agent names.
@@ -131,7 +146,7 @@ class OrchestratorAgent(BaseAgent):
         # Pass 2 — Synthesis: LLM synthesizes all AgentReports into final verdict.
         synthesis_prompt = _load_prompt("orchestrator_synthesis").format(
             event=json.dumps(_event_for_prompt(event)),
-            agent_reports=json.dumps([r.findings for r in reports]),
+            agent_reports=untrusted.wrap([r.findings for r in reports]),
             fallback_agents=json.dumps([r.agent_name for r in reports if r.fallback]),
         )
         synthesis_system = (
@@ -139,7 +154,7 @@ class OrchestratorAgent(BaseAgent):
             "Respond with valid JSON only. No prose. No markdown fences."
         )
         try:
-            verdict = llm_client.call(system=synthesis_system, user=synthesis_prompt)
+            verdict = llm_client.call(system=untrusted.system(synthesis_system), user=synthesis_prompt)
         except Exception as e:
             return InvestigatorResult(
                 classification="unknown",
@@ -149,19 +164,22 @@ class OrchestratorAgent(BaseAgent):
                 reasoning=f"LLM Synthesis Failed: {e}",
                 recommended_action="escalate_human",
                 auto_escalated=True,
+                llm_error=True,
             )
 
+        action = verdict.get("recommended_action", "log_only")
         result = InvestigatorResult(
-            classification=verdict.get("classification", "unknown"),
-            confidence=float(verdict.get("confidence", 0.0)),
-            technique=verdict.get("technique", ""),
-            agents_invoked=verdict.get("agents_invoked", parallel_agents + sequential_agents),
-            reasoning=verdict.get("reasoning", ""),
-            recommended_action=verdict.get("recommended_action", "log_only"),
+            classification=str(verdict.get("classification", "unknown")),
+            confidence=_parse_confidence(verdict.get("confidence")),
+            technique=str(verdict.get("technique", "")),
+            agents_invoked=parallel_agents + sequential_agents,
+            reasoning=str(verdict.get("reasoning", "")),
+            recommended_action=action if action in VALID_ACTIONS else "escalate_human",
+            injection_signals=[s for r in reports for s in r.injection_signals],
         )
 
-        # Auto-escalate if confidence is below threshold.
-        if result.confidence < settings.min_confidence_to_act:
+        # Fail safe: low/unparseable confidence or an unknown action -> human.
+        if result.confidence < settings.min_confidence_to_act or action not in VALID_ACTIONS:
             result.auto_escalated = True
             result.recommended_action = "escalate_human"
 

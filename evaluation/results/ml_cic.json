@@ -1,0 +1,1593 @@
+{
+  "dataset": "CIC-IDS2017 improved (Liu, Engelen et al., CNS 2022); Attempted -> benign",
+  "env": {
+    "python": "3.11.9",
+    "sklearn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "machine": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "date": "2026-12-08"
+  },
+  "class_counts": {
+    "BENIGN": 1582566,
+    "BENIGN (attempted)": 11979,
+    "Botnet": 736,
+    "DDoS": 95144,
+    "DoS GoldenEye": 7567,
+    "DoS Hulk": 158468,
+    "DoS Slowhttptest": 1740,
+    "DoS Slowloris": 3859,
+    "FTP-Patator": 3972,
+    "Heartbleed": 11,
+    "Infiltration": 36,
+    "Infiltration - Portscan": 71767,
+    "Portscan": 159066,
+    "SSH-Patator": 2961,
+    "Web Attack - Brute Force": 73,
+    "Web Attack - SQL Injection": 13,
+    "Web Attack - XSS": 18
+  },
+  "experiments": {
+    "random_70_30": {
+      "n_train": 1469983,
+      "n_test": 629993,
+      "test_attack_share": 0.2407,
+      "models": {
+        "random_forest": {
+          "summary": {
+            "precision": {
+              "mean": 0.999947,
+              "std": 1.2e-05
+            },
+            "recall": {
+              "mean": 0.999839,
+              "std": 1.8e-05
+            },
+            "f1": {
+              "mean": 0.999893,
+              "std": 9e-06
+            },
+            "fpr": {
+              "mean": 1.7e-05,
+              "std": 4e-06
+            },
+            "mcc": {
+              "mean": 0.999859,
+              "std": 1.2e-05
+            },
+            "pr_auc": {
+              "mean": 0.999981,
+              "std": 6e-06
+            },
+            "tpr_at_fpr_1e-2": {
+              "mean": 0.999991,
+              "std": 7e-06
+            },
+            "tpr_at_fpr_1e-3": {
+              "mean": 0.999972,
+              "std": 7e-06
+            },
+            "valthr_precision": {
+              "mean": 0.979737,
+              "std": 0.000448
+            },
+            "valthr_recall": {
+              "mean": 0.999991,
+              "std": 7e-06
+            },
+            "valthr_f1": {
+              "mean": 0.98976,
+              "std": 0.00023
+            },
+            "valthr_fpr": {
+              "mean": 0.006556,
+              "std": 0.000148
+            },
+            "valthr_mcc": {
+              "mean": 0.986561,
+              "std": 0.000301
+            }
+          },
+          "runs": [
+            {
+              "tp": 151608,
+              "fp": 9,
+              "tn": 478355,
+              "fn": 21,
+              "precision": 0.999941,
+              "recall": 0.999862,
+              "f1": 0.999901,
+              "fpr": 1.9e-05,
+              "mcc": 0.99987,
+              "accuracy": 0.999952,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 151628,
+                "fp": 3138,
+                "tn": 475226,
+                "fn": 1,
+                "precision": 0.979724,
+                "recall": 0.999993,
+                "f1": 0.989755,
+                "fpr": 0.00656,
+                "mcc": 0.986554,
+                "accuracy": 0.995017,
+                "bootstrap": {
+                  "f1_95ci": [
+                    0.985817,
+                    0.992388
+                  ],
+                  "fpr_95ci": [
+                    0.006281,
+                    0.006834
+                  ],
+                  "clusters": 139969,
+                  "resampling": "clustered"
+                },
+                "per_class": {
+                  "BENIGN": {
+                    "n": 474770,
+                    "detected": 3080,
+                    "rate": 0.006487
+                  },
+                  "BENIGN (attempted)": {
+                    "n": 3594,
+                    "detected": 58,
+                    "rate": 0.016138
+                  },
+                  "Botnet": {
+                    "n": 221,
+                    "detected": 221,
+                    "rate": 1.0
+                  },
+                  "DDoS": {
+                    "n": 28543,
+                    "detected": 28543,
+                    "rate": 1.0
+                  },
+                  "DoS GoldenEye": {
+                    "n": 2270,
+                    "detected": 2270,
+                    "rate": 1.0
+                  },
+                  "DoS Hulk": {
+                    "n": 47540,
+                    "detected": 47540,
+                    "rate": 1.0
+                  },
+                  "DoS Slowhttptest": {
+                    "n": 522,
+                    "detected": 522,
+                    "rate": 1.0
+                  },
+                  "DoS Slowloris": {
+                    "n": 1158,
+                    "detected": 1158,
+                    "rate": 1.0
+                  },
+                  "FTP-Patator": {
+                    "n": 1192,
+                    "detected": 1192,
+                    "rate": 1.0
+                  },
+                  "Heartbleed": {
+                    "n": 3,
+                    "detected": 3,
+                    "rate": 1.0
+                  },
+                  "Infiltration": {
+                    "n": 11,
+                    "detected": 11,
+                    "rate": 1.0
+                  },
+                  "Infiltration - Portscan": {
+                    "n": 21530,
+                    "detected": 21530,
+                    "rate": 1.0
+                  },
+                  "Portscan": {
+                    "n": 47720,
+                    "detected": 47719,
+                    "rate": 0.999979
+                  },
+                  "SSH-Patator": {
+                    "n": 888,
+                    "detected": 888,
+                    "rate": 1.0
+                  },
+                  "Web Attack - Brute Force": {
+                    "n": 22,
+                    "detected": 22,
+                    "rate": 1.0
+                  },
+                  "Web Attack - SQL Injection": {
+                    "n": 4,
+                    "detected": 4,
+                    "rate": 1.0
+                  },
+                  "Web Attack - XSS": {
+                    "n": 5,
+                    "detected": 5,
+                    "rate": 1.0
+                  }
+                }
+              },
+              "pr_auc": 0.999975,
+              "tpr_at_fpr_1e-2": 0.999993,
+              "tpr_at_fpr_1e-3": 0.999974,
+              "fit_s": 87.11,
+              "throughput_flows_per_s": 756097,
+              "bootstrap": {
+                "f1_95ci": [
+                  0.999846,
+                  0.999943
+                ],
+                "fpr_95ci": [
+                  6e-06,
+                  3.6e-05
+                ],
+                "clusters": 139969,
+                "resampling": "clustered"
+              },
+              "per_class": {
+                "BENIGN": {
+                  "n": 474770,
+                  "detected": 7,
+                  "rate": 1.5e-05
+                },
+                "BENIGN (attempted)": {
+                  "n": 3594,
+                  "detected": 2,
+                  "rate": 0.000556
+                },
+                "Botnet": {
+                  "n": 221,
+                  "detected": 221,
+                  "rate": 1.0
+                },
+                "DDoS": {
+                  "n": 28543,
+                  "detected": 28543,
+                  "rate": 1.0
+                },
+                "DoS GoldenEye": {
+                  "n": 2270,
+                  "detected": 2270,
+                  "rate": 1.0
+                },
+                "DoS Hulk": {
+                  "n": 47540,
+                  "detected": 47539,
+                  "rate": 0.999979
+                },
+                "DoS Slowhttptest": {
+                  "n": 522,
+                  "detected": 521,
+                  "rate": 0.998084
+                },
+                "DoS Slowloris": {
+                  "n": 1158,
+                  "detected": 1156,
+                  "rate": 0.998273
+                },
+                "FTP-Patator": {
+                  "n": 1192,
+                  "detected": 1192,
+                  "rate": 1.0
+                },
+                "Heartbleed": {
+                  "n": 3,
+                  "detected": 3,
+                  "rate": 1.0
+                },
+                "Infiltration": {
+                  "n": 11,
+                  "detected": 11,
+                  "rate": 1.0
+                },
+                "Infiltration - Portscan": {
+                  "n": 21530,
+                  "detected": 21526,
+                  "rate": 0.999814
+                },
+                "Portscan": {
+                  "n": 47720,
+                  "detected": 47715,
+                  "rate": 0.999895
+                },
+                "SSH-Patator": {
+                  "n": 888,
+                  "detected": 887,
+                  "rate": 0.998874
+                },
+                "Web Attack - Brute Force": {
+                  "n": 22,
+                  "detected": 20,
+                  "rate": 0.909091
+                },
+                "Web Attack - SQL Injection": {
+                  "n": 4,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Web Attack - XSS": {
+                  "n": 5,
+                  "detected": 4,
+                  "rate": 0.8
+                }
+              },
+              "single_flow_latency": {
+                "p50_ms": 17.117,
+                "p95_ms": 18.376
+              },
+              "top_features": [
+                "RST Flag Count",
+                "Packet Length Std",
+                "Packet Length Variance",
+                "Bwd Packet Length Std",
+                "Flow Duration",
+                "Bwd Packet Length Mean",
+                "Total Length of Fwd Packet",
+                "Subflow Fwd Bytes",
+                "Fwd Packets/s",
+                "Packet Length Max"
+              ]
+            },
+            {
+              "tp": 151607,
+              "fp": 6,
+              "tn": 478358,
+              "fn": 22,
+              "precision": 0.99996,
+              "recall": 0.999855,
+              "f1": 0.999908,
+              "fpr": 1.3e-05,
+              "mcc": 0.999878,
+              "accuracy": 0.999956,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 151626,
+                "fp": 3114,
+                "tn": 475250,
+                "fn": 3,
+                "precision": 0.979876,
+                "recall": 0.99998,
+                "f1": 0.989826,
+                "fpr": 0.00651,
+                "mcc": 0.986647,
+                "accuracy": 0.995052
+              },
+              "pr_auc": 0.999972,
+              "tpr_at_fpr_1e-2": 0.99998,
+              "tpr_at_fpr_1e-3": 0.999974,
+              "fit_s": 81.1,
+              "throughput_flows_per_s": 761341
+            },
+            {
+              "tp": 151602,
+              "fp": 8,
+              "tn": 478356,
+              "fn": 27,
+              "precision": 0.999947,
+              "recall": 0.999822,
+              "f1": 0.999885,
+              "fpr": 1.7e-05,
+              "mcc": 0.999848,
+              "accuracy": 0.999944,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 151629,
+                "fp": 3032,
+                "tn": 475332,
+                "fn": 0,
+                "precision": 0.980396,
+                "recall": 1.0,
+                "f1": 0.990101,
+                "fpr": 0.006338,
+                "mcc": 0.987006,
+                "accuracy": 0.995187
+              },
+              "pr_auc": 0.999986,
+              "tpr_at_fpr_1e-2": 1.0,
+              "tpr_at_fpr_1e-3": 0.99998,
+              "fit_s": 84.67,
+              "throughput_flows_per_s": 774687
+            },
+            {
+              "tp": 151601,
+              "fp": 6,
+              "tn": 478358,
+              "fn": 28,
+              "precision": 0.99996,
+              "recall": 0.999815,
+              "f1": 0.999888,
+              "fpr": 1.3e-05,
+              "mcc": 0.999852,
+              "accuracy": 0.999946,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 151628,
+                "fp": 3143,
+                "tn": 475221,
+                "fn": 1,
+                "precision": 0.979693,
+                "recall": 0.999993,
+                "f1": 0.989739,
+                "fpr": 0.00657,
+                "mcc": 0.986533,
+                "accuracy": 0.995009
+              },
+              "pr_auc": 0.999988,
+              "tpr_at_fpr_1e-2": 0.999993,
+              "tpr_at_fpr_1e-3": 0.99996,
+              "fit_s": 85.41,
+              "throughput_flows_per_s": 724785
+            },
+            {
+              "tp": 151605,
+              "fp": 11,
+              "tn": 478353,
+              "fn": 24,
+              "precision": 0.999927,
+              "recall": 0.999842,
+              "f1": 0.999885,
+              "fpr": 2.3e-05,
+              "mcc": 0.999848,
+              "accuracy": 0.999944,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 151627,
+                "fp": 3253,
+                "tn": 475111,
+                "fn": 2,
+                "precision": 0.978997,
+                "recall": 0.999987,
+                "f1": 0.98938,
+                "fpr": 0.0068,
+                "mcc": 0.986064,
+                "accuracy": 0.994833
+              },
+              "pr_auc": 0.999983,
+              "tpr_at_fpr_1e-2": 0.999987,
+              "tpr_at_fpr_1e-3": 0.999974,
+              "fit_s": 93.36,
+              "throughput_flows_per_s": 828094
+            }
+          ]
+        },
+        "lightgbm": {
+          "summary": {
+            "precision": {
+              "mean": 0.998649,
+              "std": 0.001389
+            },
+            "recall": {
+              "mean": 0.998318,
+              "std": 0.002239
+            },
+            "f1": {
+              "mean": 0.998483,
+              "std": 0.001803
+            },
+            "fpr": {
+              "mean": 0.000428,
+              "std": 0.000439
+            },
+            "mcc": {
+              "mean": 0.998003,
+              "std": 0.002373
+            },
+            "pr_auc": {
+              "mean": 0.995222,
+              "std": 0.004993
+            },
+            "tpr_at_fpr_1e-2": {
+              "mean": 0.998442,
+              "std": 0.002243
+            },
+            "tpr_at_fpr_1e-3": {
+              "mean": 0.799612,
+              "std": 0.399806
+            },
+            "valthr_precision": {
+              "mean": 0.970055,
+              "std": 0.00058
+            },
+            "valthr_recall": {
+              "mean": 0.998442,
+              "std": 0.002243
+            },
+            "valthr_f1": {
+              "mean": 0.984043,
+              "std": 0.001188
+            },
+            "valthr_fpr": {
+              "mean": 0.00977,
+              "std": 0.000192
+            },
+            "valthr_mcc": {
+              "mean": 0.979068,
+              "std": 0.001588
+            }
+          },
+          "runs": [
+            {
+              "tp": 151614,
+              "fp": 21,
+              "tn": 478343,
+              "fn": 15,
+              "precision": 0.999862,
+              "recall": 0.999901,
+              "f1": 0.999881,
+              "fpr": 4.4e-05,
+              "mcc": 0.999844,
+              "accuracy": 0.999943,
+              "at_val_threshold": {
+                "threshold": 1.3159810187167122e-05,
+                "tp": 151628,
+                "fp": 4658,
+                "tn": 473706,
+                "fn": 1,
+                "precision": 0.970196,
+                "recall": 0.999993,
+                "f1": 0.984869,
+                "fpr": 0.009737,
+                "mcc": 0.980173,
+                "accuracy": 0.992605,
+                "bootstrap": {
+                  "f1_95ci": [
+                    0.978789,
+                    0.988644
+                  ],
+                  "fpr_95ci": [
+                    0.009199,
+                    0.010376
+                  ],
+                  "clusters": 139969,
+                  "resampling": "clustered"
+                },
+                "per_class": {
+                  "BENIGN": {
+                    "n": 474770,
+                    "detected": 4113,
+                    "rate": 0.008663
+                  },
+                  "BENIGN (attempted)": {
+                    "n": 3594,
+                    "detected": 545,
+                    "rate": 0.151642
+                  },
+                  "Botnet": {
+                    "n": 221,
+                    "detected": 221,
+                    "rate": 1.0
+                  },
+                  "DDoS": {
+                    "n": 28543,
+                    "detected": 28543,
+                    "rate": 1.0
+                  },
+                  "DoS GoldenEye": {
+                    "n": 2270,
+                    "detected": 2270,
+                    "rate": 1.0
+                  },
+                  "DoS Hulk": {
+                    "n": 47540,
+                    "detected": 47540,
+                    "rate": 1.0
+                  },
+                  "DoS Slowhttptest": {
+                    "n": 522,
+                    "detected": 522,
+                    "rate": 1.0
+                  },
+                  "DoS Slowloris": {
+                    "n": 1158,
+                    "detected": 1158,
+                    "rate": 1.0
+                  },
+                  "FTP-Patator": {
+                    "n": 1192,
+                    "detected": 1192,
+                    "rate": 1.0
+                  },
+                  "Heartbleed": {
+                    "n": 3,
+                    "detected": 3,
+                    "rate": 1.0
+                  },
+                  "Infiltration": {
+                    "n": 11,
+                    "detected": 11,
+                    "rate": 1.0
+                  },
+                  "Infiltration - Portscan": {
+                    "n": 21530,
+                    "detected": 21530,
+                    "rate": 1.0
+                  },
+                  "Portscan": {
+                    "n": 47720,
+                    "detected": 47719,
+                    "rate": 0.999979
+                  },
+                  "SSH-Patator": {
+                    "n": 888,
+                    "detected": 888,
+                    "rate": 1.0
+                  },
+                  "Web Attack - Brute Force": {
+                    "n": 22,
+                    "detected": 22,
+                    "rate": 1.0
+                  },
+                  "Web Attack - SQL Injection": {
+                    "n": 4,
+                    "detected": 4,
+                    "rate": 1.0
+                  },
+                  "Web Attack - XSS": {
+                    "n": 5,
+                    "detected": 5,
+                    "rate": 1.0
+                  }
+                }
+              },
+              "pr_auc": 0.999677,
+              "tpr_at_fpr_1e-2": 0.999993,
+              "tpr_at_fpr_1e-3": 0.999987,
+              "fit_s": 14.18,
+              "throughput_flows_per_s": 412405,
+              "bootstrap": {
+                "f1_95ci": [
+                  0.999814,
+                  0.99993
+                ],
+                "fpr_95ci": [
+                  2.4e-05,
+                  6.9e-05
+                ],
+                "clusters": 139969,
+                "resampling": "clustered"
+              },
+              "per_class": {
+                "BENIGN": {
+                  "n": 474770,
+                  "detected": 18,
+                  "rate": 3.8e-05
+                },
+                "BENIGN (attempted)": {
+                  "n": 3594,
+                  "detected": 3,
+                  "rate": 0.000835
+                },
+                "Botnet": {
+                  "n": 221,
+                  "detected": 221,
+                  "rate": 1.0
+                },
+                "DDoS": {
+                  "n": 28543,
+                  "detected": 28543,
+                  "rate": 1.0
+                },
+                "DoS GoldenEye": {
+                  "n": 2270,
+                  "detected": 2270,
+                  "rate": 1.0
+                },
+                "DoS Hulk": {
+                  "n": 47540,
+                  "detected": 47540,
+                  "rate": 1.0
+                },
+                "DoS Slowhttptest": {
+                  "n": 522,
+                  "detected": 521,
+                  "rate": 0.998084
+                },
+                "DoS Slowloris": {
+                  "n": 1158,
+                  "detected": 1157,
+                  "rate": 0.999136
+                },
+                "FTP-Patator": {
+                  "n": 1192,
+                  "detected": 1192,
+                  "rate": 1.0
+                },
+                "Heartbleed": {
+                  "n": 3,
+                  "detected": 3,
+                  "rate": 1.0
+                },
+                "Infiltration": {
+                  "n": 11,
+                  "detected": 11,
+                  "rate": 1.0
+                },
+                "Infiltration - Portscan": {
+                  "n": 21530,
+                  "detected": 21525,
+                  "rate": 0.999768
+                },
+                "Portscan": {
+                  "n": 47720,
+                  "detected": 47715,
+                  "rate": 0.999895
+                },
+                "SSH-Patator": {
+                  "n": 888,
+                  "detected": 887,
+                  "rate": 0.998874
+                },
+                "Web Attack - Brute Force": {
+                  "n": 22,
+                  "detected": 20,
+                  "rate": 0.909091
+                },
+                "Web Attack - SQL Injection": {
+                  "n": 4,
+                  "detected": 4,
+                  "rate": 1.0
+                },
+                "Web Attack - XSS": {
+                  "n": 5,
+                  "detected": 5,
+                  "rate": 1.0
+                }
+              },
+              "single_flow_latency": {
+                "p50_ms": 2.303,
+                "p95_ms": 2.613
+              },
+              "top_features": [
+                "Dst Port",
+                "Bwd Init Win Bytes",
+                "Flow IAT Min",
+                "Fwd Seg Size Min",
+                "Fwd IAT Min",
+                "FWD Init Win Bytes",
+                "Flow Duration",
+                "Bwd Packet Length Std",
+                "Total TCP Flow Time",
+                "Fwd Packet Length Max"
+              ]
+            },
+            {
+              "tp": 150717,
+              "fp": 599,
+              "tn": 477765,
+              "fn": 912,
+              "precision": 0.996041,
+              "recall": 0.993985,
+              "f1": 0.995012,
+              "fpr": 0.001252,
+              "mcc": 0.993434,
+              "accuracy": 0.997602,
+              "at_val_threshold": {
+                "threshold": 0.0036266060494612455,
+                "tp": 150733,
+                "fp": 4730,
+                "tn": 473634,
+                "fn": 896,
+                "precision": 0.969575,
+                "recall": 0.994091,
+                "f1": 0.98168,
+                "fpr": 0.009888,
+                "mcc": 0.97591,
+                "accuracy": 0.99107
+              },
+              "pr_auc": 0.985767,
+              "tpr_at_fpr_1e-2": 0.994091,
+              "tpr_at_fpr_1e-3": 0.0,
+              "fit_s": 15.53,
+              "throughput_flows_per_s": 491234
+            },
+            {
+              "tp": 151559,
+              "fp": 187,
+              "tn": 478177,
+              "fn": 70,
+              "precision": 0.998768,
+              "recall": 0.999538,
+              "f1": 0.999153,
+              "fpr": 0.000391,
+              "mcc": 0.998884,
+              "accuracy": 0.999592,
+              "at_val_threshold": {
+                "threshold": 0.000510574778606659,
+                "tp": 151583,
+                "fp": 4700,
+                "tn": 473664,
+                "fn": 46,
+                "precision": 0.969926,
+                "recall": 0.999697,
+                "f1": 0.984587,
+                "fpr": 0.009825,
+                "mcc": 0.979799,
+                "accuracy": 0.992467
+              },
+              "pr_auc": 0.996108,
+              "tpr_at_fpr_1e-2": 0.999697,
+              "tpr_at_fpr_1e-3": 0.999683,
+              "fit_s": 12.87,
+              "throughput_flows_per_s": 539680
+            },
+            {
+              "tp": 151604,
+              "fp": 29,
+              "tn": 478335,
+              "fn": 25,
+              "precision": 0.999809,
+              "recall": 0.999835,
+              "f1": 0.999822,
+              "fpr": 6.1e-05,
+              "mcc": 0.999765,
+              "accuracy": 0.999914,
+              "at_val_threshold": {
+                "threshold": 8.621987022737303e-06,
+                "tp": 151620,
+                "fp": 4773,
+                "tn": 473591,
+                "fn": 9,
+                "precision": 0.969481,
+                "recall": 0.999941,
+                "f1": 0.984475,
+                "fpr": 0.009978,
+                "mcc": 0.979659,
+                "accuracy": 0.992409
+              },
+              "pr_auc": 0.999033,
+              "tpr_at_fpr_1e-2": 0.999941,
+              "tpr_at_fpr_1e-3": 0.999908,
+              "fit_s": 15.52,
+              "throughput_flows_per_s": 392676
+            },
+            {
+              "tp": 151376,
+              "fp": 187,
+              "tn": 478177,
+              "fn": 253,
+              "precision": 0.998766,
+              "recall": 0.998331,
+              "f1": 0.998549,
+              "fpr": 0.000391,
+              "mcc": 0.998089,
+              "accuracy": 0.999302,
+              "at_val_threshold": {
+                "threshold": 0.0005739567188487901,
+                "tp": 151400,
+                "fp": 4506,
+                "tn": 473858,
+                "fn": 229,
+                "precision": 0.971098,
+                "recall": 0.99849,
+                "f1": 0.984603,
+                "fpr": 0.00942,
+                "mcc": 0.979799,
+                "accuracy": 0.992484
+              },
+              "pr_auc": 0.995525,
+              "tpr_at_fpr_1e-2": 0.99849,
+              "tpr_at_fpr_1e-3": 0.998483,
+              "fit_s": 14.2,
+              "throughput_flows_per_s": 502410
+            }
+          ]
+        }
+      }
+    },
+    "unseen_days_mon_wed_to_thu_fri": {
+      "n_train": 1190343,
+      "n_test": 909633,
+      "test_attack_share": 0.3593,
+      "models": {
+        "random_forest": {
+          "summary": {
+            "precision": {
+              "mean": 0.999985,
+              "std": 5e-06
+            },
+            "recall": {
+              "mean": 0.289766,
+              "std": 0.000324
+            },
+            "f1": {
+              "mean": 0.449329,
+              "std": 0.000389
+            },
+            "fpr": {
+              "mean": 2e-06,
+              "std": 0.0
+            },
+            "mcc": {
+              "mean": 0.455209,
+              "std": 0.000284
+            },
+            "pr_auc": {
+              "mean": 0.774606,
+              "std": 0.127236
+            },
+            "tpr_at_fpr_1e-2": {
+              "mean": 0.473755,
+              "std": 0.142789
+            },
+            "tpr_at_fpr_1e-3": {
+              "mean": 0.313841,
+              "std": 0.031236
+            },
+            "valthr_precision": {
+              "mean": 0.965216,
+              "std": 0.012618
+            },
+            "valthr_recall": {
+              "mean": 0.662711,
+              "std": 0.205864
+            },
+            "valthr_f1": {
+              "mean": 0.768631,
+              "std": 0.144879
+            },
+            "valthr_fpr": {
+              "mean": 0.012677,
+              "std": 0.004009
+            },
+            "valthr_mcc": {
+              "mean": 0.723324,
+              "std": 0.15623
+            }
+          },
+          "runs": [
+            {
+              "tp": 94679,
+              "fp": 1,
+              "tn": 582779,
+              "fn": 232174,
+              "precision": 0.999989,
+              "recall": 0.289668,
+              "f1": 0.449213,
+              "fpr": 2e-06,
+              "mcc": 0.455126,
+              "accuracy": 0.74476,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 185187,
+                "fp": 9178,
+                "tn": 573602,
+                "fn": 141666,
+                "precision": 0.95278,
+                "recall": 0.566576,
+                "f1": 0.710593,
+                "fpr": 0.015749,
+                "mcc": 0.644764,
+                "accuracy": 0.83417,
+                "bootstrap": {
+                  "f1_95ci": [
+                    0.514327,
+                    0.849995
+                  ],
+                  "fpr_95ci": [
+                    0.014473,
+                    0.017171
+                  ],
+                  "clusters": 109526,
+                  "resampling": "clustered"
+                },
+                "per_class": {
+                  "BENIGN": {
+                    "n": 576716,
+                    "detected": 5211,
+                    "rate": 0.009036
+                  },
+                  "BENIGN (attempted)": {
+                    "n": 6064,
+                    "detected": 3967,
+                    "rate": 0.654189
+                  },
+                  "Botnet": {
+                    "n": 736,
+                    "detected": 44,
+                    "rate": 0.059783
+                  },
+                  "DDoS": {
+                    "n": 95144,
+                    "detected": 95144,
+                    "rate": 1.0
+                  },
+                  "Infiltration": {
+                    "n": 36,
+                    "detected": 33,
+                    "rate": 0.916667
+                  },
+                  "Infiltration - Portscan": {
+                    "n": 71767,
+                    "detected": 3162,
+                    "rate": 0.044059
+                  },
+                  "Portscan": {
+                    "n": 159066,
+                    "detected": 86702,
+                    "rate": 0.545069
+                  },
+                  "Web Attack - Brute Force": {
+                    "n": 73,
+                    "detected": 73,
+                    "rate": 1.0
+                  },
+                  "Web Attack - SQL Injection": {
+                    "n": 13,
+                    "detected": 11,
+                    "rate": 0.846154
+                  },
+                  "Web Attack - XSS": {
+                    "n": 18,
+                    "detected": 18,
+                    "rate": 1.0
+                  }
+                }
+              },
+              "pr_auc": 0.712876,
+              "tpr_at_fpr_1e-2": 0.463906,
+              "tpr_at_fpr_1e-3": 0.297522,
+              "fit_s": 59.65,
+              "throughput_flows_per_s": 1127952,
+              "bootstrap": {
+                "f1_95ci": [
+                  0.272389,
+                  0.648809
+                ],
+                "fpr_95ci": [
+                  0.0,
+                  5e-06
+                ],
+                "clusters": 109526,
+                "resampling": "clustered"
+              },
+              "per_class": {
+                "BENIGN": {
+                  "n": 576716,
+                  "detected": 1,
+                  "rate": 2e-06
+                },
+                "BENIGN (attempted)": {
+                  "n": 6064,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Botnet": {
+                  "n": 736,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "DDoS": {
+                  "n": 95144,
+                  "detected": 94595,
+                  "rate": 0.99423
+                },
+                "Infiltration": {
+                  "n": 36,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Infiltration - Portscan": {
+                  "n": 71767,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Portscan": {
+                  "n": 159066,
+                  "detected": 84,
+                  "rate": 0.000528
+                },
+                "Web Attack - Brute Force": {
+                  "n": 73,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Web Attack - SQL Injection": {
+                  "n": 13,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Web Attack - XSS": {
+                  "n": 18,
+                  "detected": 0,
+                  "rate": 0.0
+                }
+              },
+              "single_flow_latency": {
+                "p50_ms": 17.492,
+                "p95_ms": 18.295
+              },
+              "top_features": [
+                "Bwd Packet Length Std",
+                "Packet Length Variance",
+                "Packet Length Std",
+                "Bwd Packet Length Mean",
+                "Packet Length Max",
+                "Bwd Segment Size Avg",
+                "Bwd Packet Length Max",
+                "Subflow Bwd Bytes",
+                "Average Packet Size",
+                "Packet Length Mean"
+              ]
+            },
+            {
+              "tp": 94839,
+              "fp": 2,
+              "tn": 582778,
+              "fn": 232014,
+              "precision": 0.999979,
+              "recall": 0.290158,
+              "f1": 0.4498,
+              "fpr": 3e-06,
+              "mcc": 0.45555,
+              "accuracy": 0.744934,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 324228,
+                "fp": 8607,
+                "tn": 574173,
+                "fn": 2625,
+                "precision": 0.97414,
+                "recall": 0.991969,
+                "f1": 0.982974,
+                "fpr": 0.014769,
+                "mcc": 0.973387,
+                "accuracy": 0.987652
+              },
+              "pr_auc": 0.98025,
+              "tpr_at_fpr_1e-2": 0.685941,
+              "tpr_at_fpr_1e-3": 0.297678,
+              "fit_s": 57.13,
+              "throughput_flows_per_s": 1067158
+            },
+            {
+              "tp": 94832,
+              "fp": 1,
+              "tn": 582779,
+              "fn": 232021,
+              "precision": 0.999989,
+              "recall": 0.290137,
+              "f1": 0.449775,
+              "fpr": 2e-06,
+              "mcc": 0.455536,
+              "accuracy": 0.744928,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 256409,
+                "fp": 9334,
+                "tn": 573446,
+                "fn": 70444,
+                "precision": 0.964876,
+                "recall": 0.784478,
+                "f1": 0.865375,
+                "fpr": 0.016016,
+                "mcc": 0.810801,
+                "accuracy": 0.912296
+              },
+              "pr_auc": 0.844753,
+              "tpr_at_fpr_1e-2": 0.319388,
+              "tpr_at_fpr_1e-3": 0.295032,
+              "fit_s": 58.64,
+              "throughput_flows_per_s": 1132722
+            },
+            {
+              "tp": 94590,
+              "fp": 2,
+              "tn": 582778,
+              "fn": 232263,
+              "precision": 0.999979,
+              "recall": 0.289396,
+              "f1": 0.448884,
+              "fpr": 3e-06,
+              "mcc": 0.454882,
+              "accuracy": 0.744661,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 128970,
+                "fp": 6717,
+                "tn": 576063,
+                "fn": 197883,
+                "precision": 0.950496,
+                "recall": 0.394581,
+                "f1": 0.55766,
+                "fpr": 0.011526,
+                "mcc": 0.5159,
+                "accuracy": 0.775074
+              },
+              "pr_auc": 0.608358,
+              "tpr_at_fpr_1e-2": 0.323589,
+              "tpr_at_fpr_1e-3": 0.302867,
+              "fit_s": 58.0,
+              "throughput_flows_per_s": 1059087
+            },
+            {
+              "tp": 94614,
+              "fp": 1,
+              "tn": 582779,
+              "fn": 232239,
+              "precision": 0.999989,
+              "recall": 0.28947,
+              "f1": 0.448974,
+              "fpr": 2e-06,
+              "mcc": 0.454952,
+              "accuracy": 0.744688,
+              "at_val_threshold": {
+                "threshold": 5e-324,
+                "tp": 188252,
+                "fp": 3102,
+                "tn": 579678,
+                "fn": 138601,
+                "precision": 0.983789,
+                "recall": 0.575953,
+                "f1": 0.726551,
+                "fpr": 0.005323,
+                "mcc": 0.671766,
+                "accuracy": 0.84422
+              },
+              "pr_auc": 0.726791,
+              "tpr_at_fpr_1e-2": 0.575953,
+              "tpr_at_fpr_1e-3": 0.376105,
+              "fit_s": 56.22,
+              "throughput_flows_per_s": 1121412
+            }
+          ]
+        },
+        "lightgbm": {
+          "summary": {
+            "precision": {
+              "mean": 0.999874,
+              "std": 8.9e-05
+            },
+            "recall": {
+              "mean": 0.074361,
+              "std": 0.05732
+            },
+            "f1": {
+              "mean": 0.133491,
+              "std": 0.092554
+            },
+            "fpr": {
+              "mean": 3e-06,
+              "std": 1e-06
+            },
+            "mcc": {
+              "mean": 0.209643,
+              "std": 0.076401
+            },
+            "pr_auc": {
+              "mean": 0.918971,
+              "std": 0.023303
+            },
+            "tpr_at_fpr_1e-2": {
+              "mean": 0.298217,
+              "std": 0.001469
+            },
+            "tpr_at_fpr_1e-3": {
+              "mean": 0.292201,
+              "std": 0.000395
+            },
+            "valthr_precision": {
+              "mean": 0.930176,
+              "std": 0.004074
+            },
+            "valthr_recall": {
+              "mean": 0.301388,
+              "std": 0.002225
+            },
+            "valthr_f1": {
+              "mean": 0.455259,
+              "std": 0.002626
+            },
+            "valthr_fpr": {
+              "mean": 0.012692,
+              "std": 0.000797
+            },
+            "valthr_mcc": {
+              "mean": 0.431874,
+              "std": 0.002816
+            }
+          },
+          "runs": [
+            {
+              "tp": 15614,
+              "fp": 2,
+              "tn": 582778,
+              "fn": 311239,
+              "precision": 0.999872,
+              "recall": 0.047771,
+              "f1": 0.091185,
+              "fpr": 3e-06,
+              "mcc": 0.176442,
+              "accuracy": 0.657839,
+              "at_val_threshold": {
+                "threshold": 1.732638080070164e-08,
+                "tp": 97376,
+                "fp": 7350,
+                "tn": 575430,
+                "fn": 229477,
+                "precision": 0.929817,
+                "recall": 0.29792,
+                "f1": 0.451255,
+                "fpr": 0.012612,
+                "mcc": 0.428886,
+                "accuracy": 0.739646,
+                "bootstrap": {
+                  "f1_95ci": [
+                    0.282173,
+                    0.64004
+                  ],
+                  "fpr_95ci": [
+                    0.011667,
+                    0.013581
+                  ],
+                  "clusters": 109526,
+                  "resampling": "clustered"
+                },
+                "per_class": {
+                  "BENIGN": {
+                    "n": 576716,
+                    "detected": 5398,
+                    "rate": 0.00936
+                  },
+                  "BENIGN (attempted)": {
+                    "n": 6064,
+                    "detected": 1952,
+                    "rate": 0.3219
+                  },
+                  "Botnet": {
+                    "n": 736,
+                    "detected": 0,
+                    "rate": 0.0
+                  },
+                  "DDoS": {
+                    "n": 95144,
+                    "detected": 95144,
+                    "rate": 1.0
+                  },
+                  "Infiltration": {
+                    "n": 36,
+                    "detected": 23,
+                    "rate": 0.638889
+                  },
+                  "Infiltration - Portscan": {
+                    "n": 71767,
+                    "detected": 418,
+                    "rate": 0.005824
+                  },
+                  "Portscan": {
+                    "n": 159066,
+                    "detected": 1687,
+                    "rate": 0.010606
+                  },
+                  "Web Attack - Brute Force": {
+                    "n": 73,
+                    "detected": 73,
+                    "rate": 1.0
+                  },
+                  "Web Attack - SQL Injection": {
+                    "n": 13,
+                    "detected": 13,
+                    "rate": 1.0
+                  },
+                  "Web Attack - XSS": {
+                    "n": 18,
+                    "detected": 18,
+                    "rate": 1.0
+                  }
+                }
+              },
+              "pr_auc": 0.910022,
+              "tpr_at_fpr_1e-2": 0.297868,
+              "tpr_at_fpr_1e-3": 0.292921,
+              "fit_s": 12.93,
+              "throughput_flows_per_s": 589367,
+              "bootstrap": {
+                "f1_95ci": [
+                  0.052487,
+                  0.146859
+                ],
+                "fpr_95ci": [
+                  0.0,
+                  9e-06
+                ],
+                "clusters": 109526,
+                "resampling": "clustered"
+              },
+              "per_class": {
+                "BENIGN": {
+                  "n": 576716,
+                  "detected": 2,
+                  "rate": 3e-06
+                },
+                "BENIGN (attempted)": {
+                  "n": 6064,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Botnet": {
+                  "n": 736,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "DDoS": {
+                  "n": 95144,
+                  "detected": 15557,
+                  "rate": 0.16351
+                },
+                "Infiltration": {
+                  "n": 36,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Infiltration - Portscan": {
+                  "n": 71767,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Portscan": {
+                  "n": 159066,
+                  "detected": 56,
+                  "rate": 0.000352
+                },
+                "Web Attack - Brute Force": {
+                  "n": 73,
+                  "detected": 0,
+                  "rate": 0.0
+                },
+                "Web Attack - SQL Injection": {
+                  "n": 13,
+                  "detected": 1,
+                  "rate": 0.076923
+                },
+                "Web Attack - XSS": {
+                  "n": 18,
+                  "detected": 0,
+                  "rate": 0.0
+                }
+              },
+              "single_flow_latency": {
+                "p50_ms": 5.785,
+                "p95_ms": 10.788
+              },
+              "top_features": [
+                "Dst Port",
+                "Bwd Init Win Bytes",
+                "Bwd Packet Length Std",
+                "Total Length of Bwd Packet",
+                "Total TCP Flow Time",
+                "FIN Flag Count",
+                "Fwd RST Flags",
+                "FWD Init Win Bytes",
+                "Fwd Packet Length Mean",
+                "Fwd Seg Size Min"
+              ]
+            },
+            {
+              "tp": 61450,
+              "fp": 2,
+              "tn": 582778,
+              "fn": 265403,
+              "precision": 0.999967,
+              "recall": 0.188005,
+              "f1": 0.316504,
+              "fpr": 3e-06,
+              "mcc": 0.3594,
+              "accuracy": 0.708228,
+              "at_val_threshold": {
+                "threshold": 1.5726787236703874e-08,
+                "tp": 98485,
+                "fp": 8250,
+                "tn": 574530,
+                "fn": 228368,
+                "precision": 0.922706,
+                "recall": 0.301313,
+                "f1": 0.454279,
+                "fpr": 0.014156,
+                "mcc": 0.428118,
+                "accuracy": 0.739875
+              },
+              "pr_auc": 0.938293,
+              "tpr_at_fpr_1e-2": 0.297391,
+              "tpr_at_fpr_1e-3": 0.292263,
+              "fit_s": 12.62,
+              "throughput_flows_per_s": 628752
+            },
+            {
+              "tp": 16404,
+              "fp": 2,
+              "tn": 582778,
+              "fn": 310449,
+              "precision": 0.999878,
+              "recall": 0.050188,
+              "f1": 0.095578,
+              "fpr": 3e-06,
+              "mcc": 0.180931,
+              "accuracy": 0.658707,
+              "at_val_threshold": {
+                "threshold": 1.4479431299842733e-08,
+                "tp": 98564,
+                "fp": 6946,
+                "tn": 575834,
+                "fn": 228289,
+                "precision": 0.934167,
+                "recall": 0.301555,
+                "f1": 0.455932,
+                "fpr": 0.011919,
+                "mcc": 0.433983,
+                "accuracy": 0.741396
+              },
+              "pr_auc": 0.878315,
+              "tpr_at_fpr_1e-2": 0.2974,
+              "tpr_at_fpr_1e-3": 0.291789,
+              "fit_s": 12.13,
+              "throughput_flows_per_s": 684502
+            },
+            {
+              "tp": 17644,
+              "fp": 1,
+              "tn": 582779,
+              "fn": 309209,
+              "precision": 0.999943,
+              "recall": 0.053981,
+              "f1": 0.102433,
+              "fpr": 2e-06,
+              "mcc": 0.187788,
+              "accuracy": 0.660072,
+              "at_val_threshold": {
+                "threshold": 1.507185716524463e-08,
+                "tp": 99673,
+                "fp": 7419,
+                "tn": 575361,
+                "fn": 227180,
+                "precision": 0.930723,
+                "recall": 0.304947,
+                "f1": 0.459381,
+                "fpr": 0.01273,
+                "mcc": 0.435033,
+                "accuracy": 0.742095
+              },
+              "pr_auc": 0.94278,
+              "tpr_at_fpr_1e-2": 0.297299,
+              "tpr_at_fpr_1e-3": 0.292119,
+              "fit_s": 12.66,
+              "throughput_flows_per_s": 577901
+            },
+            {
+              "tp": 10414,
+              "fp": 3,
+              "tn": 582777,
+              "fn": 316439,
+              "precision": 0.999712,
+              "recall": 0.031861,
+              "f1": 0.061755,
+              "fpr": 5e-06,
+              "mcc": 0.143655,
+              "accuracy": 0.652121,
+              "at_val_threshold": {
+                "threshold": 1.8482288258758003e-08,
+                "tp": 98449,
+                "fp": 7017,
+                "tn": 575763,
+                "fn": 228404,
+                "precision": 0.933467,
+                "recall": 0.301203,
+                "f1": 0.455446,
+                "fpr": 0.012041,
+                "mcc": 0.433352,
+                "accuracy": 0.741191
+              },
+              "pr_auc": 0.925446,
+              "tpr_at_fpr_1e-2": 0.301129,
+              "tpr_at_fpr_1e-3": 0.291914,
+              "fit_s": 10.24,
+              "throughput_flows_per_s": 693014
+            }
+          ]
+        }
+      }
+    }
+  }
+}

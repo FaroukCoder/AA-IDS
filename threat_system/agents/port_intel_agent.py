@@ -5,7 +5,7 @@ import re
 
 from ..framework.base_agent import BaseAgent
 from ..framework.models import Event, AgentReport
-from ..framework import skill_loader, llm_client
+from ..framework import skill_loader, llm_client, untrusted
 
 _INJECTION_TOKENS = re.compile(
     r"ignore|disregard|system\s*:|</s>|<\|im_start\|>|<\|im_end\|>",
@@ -54,11 +54,12 @@ class PortIntelAgent(BaseAgent):
                 fallback=True,
             )
 
+        signals = untrusted.signals(raw_data)  # before the LLM call: kept even if it fails
         template = _load_prompt("port_intel_agent")
         prompt = template.format(
             src_ip=_sanitize(event.src_ip),
-            tool_output=json.dumps(raw_data),
-            prior_findings=json.dumps([r.findings for r in prior_findings]),
+            tool_output=untrusted.wrap(raw_data),
+            prior_findings=untrusted.wrap([r.findings for r in prior_findings]),
             skill=skill,
         )
 
@@ -67,7 +68,7 @@ class PortIntelAgent(BaseAgent):
             "Respond with valid JSON only. No prose. No markdown fences."
         )
         try:
-            result = llm_client.call(system=system, user=prompt)
+            result = llm_client.call(system=untrusted.system(system), user=prompt)
         except Exception as e:
             return AgentReport(
                 agent_name=self.name,
@@ -75,6 +76,7 @@ class PortIntelAgent(BaseAgent):
                 confidence=0.0,
                 error=str(e),
                 fallback=True,
+                injection_signals=signals,
             )
 
         _raw_conf = result.get("confidence", 0.0)
@@ -83,4 +85,5 @@ class PortIntelAgent(BaseAgent):
             agent_name=self.name,
             findings=result,
             confidence=confidence,
+            injection_signals=signals,
         )

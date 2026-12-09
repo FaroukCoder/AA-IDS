@@ -222,11 +222,14 @@ def test_orchestrator_includes_fallback_agents_in_synthesis():
         return SYNTHESIS_RESULT
 
     from ..agents.orchestrator import OrchestratorAgent
-    with patch("threat_system.framework.registry.get_registry", return_value=mock_registry):
+    # Patch where the name is looked up (orchestrator imports get_registry directly);
+    # patching framework.registry left the real WHOIS/AbuseIPDB tools running.
+    with patch("threat_system.agents.orchestrator.get_registry", return_value=mock_registry):
         with patch("threat_system.framework.llm_client.call", side_effect=mock_llm_call):
             orchestrator = OrchestratorAgent()
             result = orchestrator.run(DEMO_EVENT)
 
-    # The synthesis prompt should mention the fallback agent
+    # The synthesis prompt must list the fallback agent in fallback_agents
     synthesis_prompt = synthesis_calls[1]
-    assert "reputation" in synthesis_prompt
+    assert '["reputation"]' in synthesis_prompt
+    mock_registry["reputation"].return_value.run.assert_called()
