@@ -155,7 +155,7 @@ def run(model: str, investigator: str, limit: int | None) -> None:
     settings.llm_model = model
     from threat_system.framework import llm_client
     from threat_system.framework.pipeline import ThreatPipeline
-    from .gpu import gpu_job, wait_for_music_to_stop
+    from .gpu import gpu_job, wait_until_gpu_is_free
 
     llm_client.CACHE_PATH = os.devnull  # v1 caches responses; every call here must be real
     out = os.path.join(RESULTS, f"triage_{investigator}_{model.replace(':', '_').replace('/', '_')}.jsonl")
@@ -175,7 +175,7 @@ def run(model: str, investigator: str, limit: int | None) -> None:
             ev = _event(r)
             if ev.event_id in done:
                 continue
-            wait_for_music_to_stop()
+            wait_until_gpu_is_free(model)
             t0 = time.perf_counter()
             res = pipe.investigate(ev)
             dt = time.perf_counter() - t0
