@@ -40,9 +40,11 @@ def test_taint_does_not_block_raising_an_alert():
     assert PolicyAgent().check(res, EVENT).final_action == "block_ip"
 
 
-def test_clean_event_may_be_downgraded():
+def test_clean_weak_event_may_be_downgraded():
+    # Only alerts the detectors are unsure about may be silenced by the LLM.
     res = InvestigatorResult(confidence=0.95, recommended_action="log_only", classification="benign")
-    assert PolicyAgent().check(res, EVENT).final_action == "log_only"
+    weak = Event(**{**EVENT.__dict__, "detector_score": 0.5})
+    assert PolicyAgent().check(res, weak).final_action == "log_only"
 
 
 def test_tool_failure_text_is_not_a_signal():

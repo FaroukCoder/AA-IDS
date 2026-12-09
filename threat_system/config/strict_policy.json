@@ -3,5 +3,6 @@
   "protected_ips": ["10.0.0.1", "10.0.0.2", "192.168.1.1"],
   "min_severity_to_block": "medium",
   "require_human_approval_above": "critical",
-  "min_confidence_to_act": 0.75
+  "min_confidence_to_act": 0.75,
+  "never_suppress_at_or_above": 0.8
 }

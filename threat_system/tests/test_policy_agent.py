@@ -46,7 +46,7 @@ def test_block_path_protected_ip(policy):
     pr = policy.check(result, event)
 
     assert pr.decision == "BLOCK"
-    assert pr.final_action == "log_only"
+    assert pr.final_action == "alert_admin"  # never blocked, never silenced (spoofable)
     assert "protected" in pr.reason.lower()
 
 
@@ -102,7 +102,7 @@ def test_allow_path_high_confidence_high_severity(policy):
 
 def test_allow_path_log_only_action(policy):
     result = _make_result(recommended_action="log_only", auto_escalated=False)
-    event = _make_event(severity="low")
+    event = _make_event(severity="low", detector_score=0.3)
 
     pr = policy.check(result, event)
 

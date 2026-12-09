@@ -12,6 +12,12 @@ class Event:
     frequency: int = 0
     time_window_s: float = 0.0
     severity: str = "low"
+    # Detection tier's confidence in [0, 1] (rules/ML). None = unknown, treated as
+    # confident by the policy gate. Only alerts below the policy floor may be suppressed.
+    detector_score: float | None = None
+    # Evidence the detection tier already computed (flow stats, ML score, host history).
+    # Read by the v2 investigator's tools; never free text from the network.
+    context: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

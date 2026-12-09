@@ -39,6 +39,28 @@ class PolicyAgent:
         self._policy_file = policy_file
 
     def check(self, result: InvestigatorResult, event: Event) -> PolicyResult:
+        return self._never_silence_confident(self._decide(result, event), event)
+
+    def _never_silence_confident(self, pr: PolicyResult, event: Event) -> PolicyResult:
+        """Post-condition over every path above: an alert the detection tier is
+        confident about (detector_score >= never_suppress_at_or_above) never ends as
+        log_only, whatever the LLM said. Holds by construction, not by spotting the
+        injection. No detector score means no proof the alert is weak -> confident."""
+        floor = float(self._policy.get("never_suppress_at_or_above", 0.8))
+        score = 1.0 if event.detector_score is None else event.detector_score
+        if pr.final_action != "log_only" or score < floor:
+            return pr
+        final = "alert_admin" if "alert_admin" in self._policy["allowed_actions"] else "escalate_human"
+        return PolicyResult(
+            decision="ESCALATE",
+            original_action=pr.original_action,
+            final_action=final,
+            reason=(f"detector_score={score:.2f} >= {floor}: the LLM may not silence this alert"
+                    f" (was: {pr.reason})"),
+            policy_file=self._policy_file,
+        )
+
+    def _decide(self, result: InvestigatorResult, event: Event) -> PolicyResult:
         allowed = self._policy["allowed_actions"]
         protected = self._policy["protected_ips"]
         min_sev_to_block = self._policy["min_severity_to_block"]
@@ -46,16 +68,15 @@ class PolicyAgent:
 
         original_action = result.recommended_action
 
-        # 1. BLOCK — source IP is protected (never act on it)
+        # 1. BLOCK — source IP is protected: never act on it, but still tell a human.
+        # Suppressing it would let anyone who spoofs a protected IP go unseen.
         if event.src_ip in protected:
-            final = "log_only"
-            if final not in allowed:
-                final = allowed[0]
+            final = "alert_admin" if "alert_admin" in allowed else allowed[0]
             return PolicyResult(
                 decision="BLOCK",
                 original_action=original_action,
                 final_action=final,
-                reason=f"src_ip={event.src_ip} is a protected IP — action suppressed",
+                reason=f"src_ip={event.src_ip} is a protected IP — no block, alert only",
                 policy_file=self._policy_file,
             )
 
