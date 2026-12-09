@@ -306,15 +306,19 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self) -> None:                              # type: ignore[override]
-        if not _request_allowed(self.headers.get("Host"), self.headers.get("Origin")):
-            return self._reject(403)
-        # application/json forces a CORS preflight for any cross-site caller.
-        if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
-            return self._reject(415)
         try:
             length = int(self.headers.get("Content-Length", 0))
         except ValueError:
             return self._reject(400)
+        # Every rejection reads the (bounded) body first: answering early makes
+        # Windows reset the connection, so the client never sees the status.
+        if not _request_allowed(self.headers.get("Host"), self.headers.get("Origin")):
+            self._drain(max(length, 0))
+            return self._reject(403)
+        # application/json forces a CORS preflight for any cross-site caller.
+        if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+            self._drain(max(length, 0))
+            return self._reject(415)
         if not 0 <= length <= MAX_BODY_BYTES:
             self._drain(max(length, 0))
             return self._reject(413)
