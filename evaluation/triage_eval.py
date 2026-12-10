@@ -114,12 +114,26 @@ def _fit_deferral(ws_cal: pd.DataFrame):
     return model
 
 
+def _fit_novelty(ws_cal: pd.DataFrame):
+    """ADR-0005, second candidate (designed 2026-12-10 after the learned rule failed to
+    transfer, fixed before any test result): label-free deferral. An Isolation Forest over
+    the same 12 features, fit on Wednesday's windows the strict sentinel let through, with
+    no attack labels, so it cannot learn one attack family. Higher = more unusual."""
+    from sklearn.ensemble import IsolationForest
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    open_ = ~ws_cal["strict"].to_numpy()
+    return make_pipeline(StandardScaler(), IsolationForest(n_estimators=200, random_state=0)).fit(
+        _defer_matrix(ws_cal)[open_])
+
+
 def _row(r, X, med, iqr, top10, score, rarity) -> dict:
     f = r["flows"][np.argmax(score[r["flows"]])]
     z = ((X[top10].iloc[f] - med) / iqr).abs().sort_values(ascending=False)
     return {
         "src": r["src"], "win": int(r["win"]), "y": int(r["y"]), "cls": r["cls"],
-        "sets": [k for k in ("band", "learned") if r.get(k)], "defer_score": round(float(r["defer_score"]), 5),
+        "sets": [k for k in ("band", "learned", "novel") if r.get(k)],
+        "defer_score": round(float(r["defer_score"]), 5), "novelty": round(float(r["novelty"]), 5),
         "flow": {"flows": int(r["n_flows"]), "distinct_dst_ports": int(r["distinct_dst_ports"]),
                  "top_dst_ports": r["top_dst_ports"], "rst_share": r["rst_share"],
                  "mean_duration_s": r["mean_duration_s"], "fwd_bytes": int(r["fwd_bytes"]),
@@ -165,10 +179,14 @@ def prepare() -> None:
     defer = _fit_deferral(ws_cal)
     for w in (ws_cal, ws):
         w["defer_score"] = defer.predict_proba(_defer_matrix(w))[:, 1]
+    iso = _fit_novelty(ws_cal)
+    for w in (ws_cal, ws):
+        w["novelty"] = -iso.decision_function(_defer_matrix(w))
     k = int(ws["band"].sum())
     open_ = ws.index[~ws["strict"]]
-    ws["learned"] = False
-    ws.loc[ws.loc[open_, "defer_score"].nlargest(k).index, "learned"] = True
+    for name, key in (("learned", "defer_score"), ("novel", "novelty")):
+        ws[name] = False
+        ws.loc[ws.loc[open_, key].nlargest(k).index, name] = True
 
     # Explanation for the analyst: the 3 most unusual of the model's top-10 features,
     # in the window's highest-scoring flow, against Wednesday's benign median.
@@ -178,7 +196,7 @@ def prepare() -> None:
     iqr = (X[top10].iloc[benign_flows].quantile(0.75) - X[top10].iloc[benign_flows].quantile(0.25)).replace(0, 1)
     rarity = lambda s: round(100 * float((cal_benign >= s).mean()), 2)  # % of normal windows this high
 
-    sent = ws[ws["band"] | ws["learned"]]
+    sent = ws[ws["band"] | ws["learned"] | ws["novel"]]
     with open(BAND_FILE, "w", encoding="utf-8") as fh:
         for _, r in sent.iterrows():
             fh.write(json.dumps(_row(r, X, med, iqr, top10, score, rarity)) + "\n")
@@ -204,15 +222,18 @@ def prepare() -> None:
                            "wednesday_fit": {"open_windows": int((~ws_cal["strict"]).sum()),
                                              "open_attacks": int((~ws_cal["strict"] & (ws_cal["y"] == 1)).sum())},
                            "coefficients": {f: round(float(c), 3) for f, c in zip(DEFER_FEATURES, coefs)}},
+               "novel": {"alerts": int(ws["novel"].sum()), "tp": tp(ws["novel"]),
+                         "overlap_with_band": int((ws["novel"] & ws["band"]).sum())},
                "dev": {"windows": int(len(dev)), "attacks": int(dev["y"].sum())},
                "capture_days": int(len(np.unique((ws["win"].to_numpy() * 60) // 86400))),
                "per_class_attack_windows": ws[ws["y"] == 1]["cls"].value_counts().to_dict(),
                "strict_tp_per_class": ws[ws["strict"] & (ws["y"] == 1)]["cls"].value_counts().to_dict(),
                "band_tp_per_class": ws[ws["band"] & (ws["y"] == 1)]["cls"].value_counts().to_dict(),
-               "learned_tp_per_class": ws[ws["learned"] & (ws["y"] == 1)]["cls"].value_counts().to_dict()}
+               "learned_tp_per_class": ws[ws["learned"] & (ws["y"] == 1)]["cls"].value_counts().to_dict(),
+               "novel_tp_per_class": ws[ws["novel"] & (ws["y"] == 1)]["cls"].value_counts().to_dict()}
     with open(os.path.join(RESULTS, "triage_setup.json"), "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)
-    print(json.dumps({k: summary[k] for k in ("strict", "band", "learned", "dev", "attack_windows")}, indent=1))
+    print(json.dumps({k: summary[k] for k in ("strict", "band", "learned", "novel", "dev", "attack_windows")}, indent=1))
 
 
 # ── run ──────────────────────────────────────────────────────────────────────
@@ -270,6 +291,7 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test") -
                     fh.write(json.dumps({
                         "id": ev.event_id, "y": r["y"], "cls": r["cls"], "ml_score": r["ml"]["score"],
                         "sets": r.get("sets", ["band"]), "defer_score": r.get("defer_score", 0.0),
+                        "novelty": r.get("novelty", 0.0),
                         "kept": pol.final_action != "log_only",
                         "final_action": pol.final_action, "classification": res.classification,
                         "confidence": res.confidence, "llm_error": res.llm_error, "latency_s": round(dt, 2),
@@ -395,7 +417,7 @@ def report() -> dict:
                 "partial_coverage": sum(r.get("coverage") == "partial" for r in rows),
                 "latency_s_median": round(float(np.median([r["latency_s"] for r in rows])), 2)}
             continue
-        for set_name, key in (("band", "ml_score"), ("learned", "defer_score")):
+        for set_name, key in (("band", "ml_score"), ("learned", "defer_score"), ("novel", "novelty")):
             rs = [r for r in rows if set_name in r.get("sets", ["band"])]
             if not rs or set_name not in setup:
                 continue
