@@ -284,7 +284,7 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test",
     rows = [r for r in rows if split == "dev" or set(r.get("sets", ["band"])) & set(sets)]
     if limit:
         rows = rows[:limit]
-    share = _queue_attack_share()
+    share = ""  # prompt 2.1.0 told the agent the base rate; rejected on the dev set (ADR-0009)
     todo = [r for r in rows if _event(r).event_id not in done]
     pipe = ThreatPipeline(investigator=investigator)
     n = len(rows) - len(todo)

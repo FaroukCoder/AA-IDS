@@ -29,8 +29,11 @@ VALID_CLASSES = ("benign", "suspicious", "malicious")
 # APR-008: the prompt is a versioned artifact; rows record the version and model used.
 # VALIDATED_AGAINST lists models whose dev-set eval (evaluation/triage_eval.py --split dev)
 # passed for this version; a model or prompt change re-runs it (APR-021).
-PROMPT_VERSION = "2.1.0"  # 2.1.0: base rate + attack_likelihood + the coverage rule stated
-# (2.0.0 called nearly every Wednesday dev alert "suspicious": no workload saved, flat ranking)
+PROMPT_VERSION = "2.2.0"
+# Dev-set history (ADR-0009 gate, Qwen 2.5 7B, Wednesday, 10 attacks / 30 false alarms):
+#   2.0.0  kept 10/10, removed 2/30   (baseline: calls nearly everything "suspicious")
+#   2.1.0  kept  7/10, removed 19/30  REJECTED: the stated base rate made it dismiss attacks
+#   2.2.0  2.0.0 + attack_likelihood (ranker key) + the coverage rule stated; no base rate
 VALIDATED_AGAINST: tuple[str, ...] = ()
 # APR-011 hard cap, enforced here in code (APR-003), coordinating (APR-023: bounds cost per
 # alert for the operator, not a model gap). Out of budget -> escalate, never silence (APR-017).
@@ -39,8 +42,7 @@ MAX_SECONDS = 60.0
 
 SYSTEM = (
     "You are a SOC analyst triaging one network alert that the detectors were unsure about. "
-    "Most alerts in this queue are false alarms; the alert states the measured share of real "
-    "attacks when it is known. Call the tools to gather evidence, then answer with JSON only: "
+    "Call the tools to gather evidence, then answer with JSON only: "
     '{"classification": "benign|suspicious|malicious", "confidence": 0.0-1.0, '
     '"attack_likelihood": 0.0-1.0, '
     '"technique": "short name or empty", "recommended_action": "block_ip|alert_admin|log_only|escalate_human", '

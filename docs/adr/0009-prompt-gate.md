@@ -6,3 +6,7 @@ removes at least as many dev false alarms as the version it replaces; otherwise 
 used. The rule was written before the 2.1.0 dev result was seen.
 
 Baseline 2.0.0 (Qwen 2.5 7B): attacks kept 10/10, false alarms removed 2/30.
+
+2.1.0 (added the Wednesday base rate, an attack likelihood and the coverage rule): attacks kept
+7/10, false alarms removed 19/30. Rejected: telling the agent that most alerts are false made
+it dismiss real attacks. 2.2.0 keeps the likelihood and the coverage rule, drops the base rate.

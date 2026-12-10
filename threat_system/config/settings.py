@@ -28,6 +28,9 @@ class _Settings:
         self.abuseipdb_key   = os.environ.get("ABUSEIPDB_KEY", "")  # optional: tool falls back
         self.llm_thinking    = os.environ.get("LLM_THINKING", "false").lower() == "true"
         self.llm_timeout     = float(os.environ.get("LLM_TIMEOUT", "300"))
+        # Thinking level for reasoning models (Qwen 4 defaults to "high"); "" = model default.
+        # Passed as reasoning_effort on the OpenAI-compatible API; recorded with every run.
+        self.llm_reasoning_effort = os.environ.get("LLM_REASONING_EFFORT", "")
         self.min_confidence_to_act: float = 0.60
 
     @property

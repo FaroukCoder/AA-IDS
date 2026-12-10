@@ -105,6 +105,14 @@ def _parse_json(text: str) -> dict[str, Any]:
             return _check_dict(json.loads(inner.strip()), "fenced")
         except json.JSONDecodeError:
             pass
+    # first JSON object inside wrapper text (Qwen 2.5 sometimes emits "<tool_call>\n{...}");
+    # the object is still validated field by field by the caller
+    start = text.find("{")
+    if start != -1:
+        try:
+            return _check_dict(json.JSONDecoder().raw_decode(text[start:])[0], "embedded")
+        except json.JSONDecodeError:
+            pass
     raise LLMOutputError(f"Failed to parse LLM output as JSON: {text[:200]}")
 
 
@@ -119,6 +127,8 @@ def chat(messages: list[dict], tools: list[dict] | None = None, timeout: float |
                               "temperature": 0, "max_tokens": 2048, "seed": 0}
     if tools:
         kwargs["tools"] = tools
+    if settings.llm_reasoning_effort:
+        kwargs["reasoning_effort"] = settings.llm_reasoning_effort
     last: Exception | None = None
     tries = 1 if timeout else 3  # a budgeted call (APR-011 hard cap) never retries past its deadline
     for attempt in range(tries):
