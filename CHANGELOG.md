@@ -3,9 +3,18 @@
 
 ---
 
-## [Unreleased]
+## [Unreleased] — thesis v2 (branch `thesis-v2`)
 
 ### Added
+- v2 investigator: one local LLM (Ollama) calling typed, argument-free tools in a bounded loop
+- Uncertainty routing: confident alerts skip the LLM; only uncertain alerts are investigated
+- Never-silence post-condition in code (ADR-0002) and a coverage gate (APR-024): no dismissal
+  with skipped or failed evidence
+- Dual-LLM quarantine for attacker-written WHOIS/DNS/reputation text (ADR-0003)
+- 60 s / 6-turn budget per alert, out of budget escalates (ADR-0007)
+- RQ2 triage experiment: filter and ranker roles vs no-AI baselines at equal workload,
+  score band vs learned vs label-free deferral (ADR-0005), Wednesday dev set
+- Design pillars and decision records in `docs/adr/`; related work in `thesis/`
 - `evaluation/`: empirical evaluation on public benchmarks (corrected CIC-IDS2017, UNSW-NB15),
   with a written protocol (Arp et al. pitfall checklist), 5 seeds, bootstrap CIs, generated tables
 - LightGBM / Random Forest flow-level ML tier, with thresholds picked on validation data
@@ -22,7 +31,7 @@
 
 ---
 
-## [1.0.0] — April 2025
+## [1.0.0] — April 2026
 
 ### Added
 - Sentinel detection layer with 3 rule-based detectors
@@ -34,7 +43,7 @@
 - Executor with advisory mode, action log, and rollback support
 - LLM response caching (SHA256-keyed) for reproducible evaluation
 - AbuseIPDB response caching to preserve API quota
-- Docker environment: Kali attacker vs Ubuntu/Nginx victim
+- Docker environment: Python/Scapy attacker container vs Nginx/SSH victim container
 - Scapy packet capture on victim eth0 → JSONL for Sentinel
 - Browser dashboard with WebSocket real-time pipeline updates
 - Disco Elysium-themed visual UI with video state machine

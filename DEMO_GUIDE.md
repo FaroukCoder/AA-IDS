@@ -163,9 +163,11 @@ database, single-node Python, no SIEM integration. Production hardening would re
 architecture, a proper vector store for agent context, and integration with existing SIEM/SOAR.
 
 **Q: What is the detection rate on real data?**  
-The system is evaluated against the AbuseIPDB top-50 blacklist (confidence ≥ 90). Results
-are saved in `threat_system/docs/threat_feed_results.json`. Typical results: 85–95% detection
-rate, ~3–6s average latency per IP.
+Every accuracy number comes from `evaluation/` on public, labelled benchmarks (corrected
+CIC-IDS2017, UNSW-NB15), with thresholds fit on a calibration day and tested on unseen days.
+See `evaluation/README.md` and `evaluation/results/`. The AbuseIPDB top-50 run below is a live
+demo only: every IP is known-bad and the reputation tool queries the same AbuseIPDB list, so
+it is circular and cannot measure precision or false alarms.
 
 **Q: How do agents coordinate — do they share context?**  
 The orchestrator places agents in two groups:  
@@ -275,12 +277,12 @@ python -m threat_system.tools.threat_feed
 **Expected output in terminal:** Rich table showing each IP, abuse score, final action, policy decision, and per-IP latency.  
 **Results saved to:** `threat_system/docs/threat_feed_results.json`
 
-### What to highlight to professor
-- **Detection rate:** Typically 85–95% of globally-blacklisted IPs correctly flagged
-- **Zero ground truth labels needed:** The LLM infers from multi-source context alone
-- **Latency:** ~3–6 seconds per IP (LLM reasoning time)
-- **False positives:** Near zero on known-bad IPs — all have high abuse scores
-- **Policy layer in action:** Some IPs escalated (low confidence) rather than auto-blocked — the system knows when it doesn't know
+### What this demo does and does not show
+- It shows the full pipeline running live on real, currently-reported IPs.
+- It is **not** a detection-rate measurement: all 50 IPs are positives and the reputation tool
+  reads the same AbuseIPDB list that selected them (circular), so no precision or false-alarm
+  rate can be computed. Measured results are in `evaluation/`.
+- It does show the policy layer: low-confidence verdicts are escalated, not auto-blocked.
 
 ### Alternatively — trigger from the browser
 Navigate to D1 → click the **Evaluate** button → watch runs appear live in the cabinet.

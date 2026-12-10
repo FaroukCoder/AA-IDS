@@ -217,6 +217,8 @@ def prepare() -> None:
                "strict": {"alerts": int(ws["strict"].sum()), "tp": tp(ws["strict"])},
                "loose": {"alerts": int((ws["strict"] | ws["band"]).sum()), "tp": tp(ws["strict"] | ws["band"])},
                "band": {"alerts": int(ws["band"].sum()), "tp": tp(ws["band"])},
+               "wednesday_band": {"alerts": int(ws_cal["band"].sum()),
+                                  "tp": int((ws_cal["band"] & (ws_cal["y"] == 1)).sum())},
                "learned": {"alerts": int(ws["learned"].sum()), "tp": tp(ws["learned"]),
                            "overlap_with_band": int((ws["learned"] & ws["band"]).sum()),
                            "wednesday_fit": {"open_windows": int((~ws_cal["strict"]).sum()),
@@ -238,18 +240,28 @@ def prepare() -> None:
 
 # ── run ──────────────────────────────────────────────────────────────────────
 
-def _event(r: dict):
+def _queue_attack_share() -> str:
+    """Base rate the agent is told (APR-003: injected from its canonical source, the
+    Wednesday calibration band, never a test day)."""
+    with open(os.path.join(RESULTS, "triage_setup.json"), encoding="utf-8") as fh:
+        b = json.load(fh)["wednesday_band"]
+    return f"{b['tp']} of {b['alerts']} ({100 * b['tp'] / b['alerts']:.0f}%) on calibration traffic"
+
+
+def _event(r: dict, share: str = ""):
     from threat_system.framework.models import Event
     return Event(event_id=f"{r['src']}|{r['win']}", src_ip=r["src"], event_type="ml_anomaly",
                  ports_targeted=r["flow"]["top_dst_ports"], frequency=r["flow"]["flows"],
                  time_window_s=60.0, severity="medium", detector_score=0.5,
-                 context={"flow": r["flow"], "ml": r["ml"], "history": r["history"], "replay": True})
+                 context={"flow": r["flow"], "ml": r["ml"], "history": r["history"], "replay": True,
+                          **({"queue_attack_share": share} if share else {})})
 
 
 CHUNK = 25  # alerts per GPU-lock hold; the owner's nightly jobs share the lock
 
 
-def run(model: str, investigator: str, limit: int | None, split: str = "test") -> None:
+def run(model: str, investigator: str, limit: int | None, split: str = "test",
+        sets: tuple[str, ...] = ("band", "learned", "novel")) -> None:
     os.environ["LLM_MODEL"] = model
     from threat_system.config.settings import settings
     settings.llm_model = model
@@ -260,7 +272,7 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test") -
 
     llm_client.CACHE_PATH = os.devnull  # v1 caches responses; every call here must be real
     src = DEV_FILE if split == "dev" else BAND_FILE
-    out = _run_path(investigator, model, split)
+    out = _run_path(investigator, model, split, inv.PROMPT_VERSION if investigator == "v2" else "v1")
     done = set()
     if os.path.exists(out):
         with open(out, encoding="utf-8") as fh:
@@ -269,8 +281,10 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test") -
         rows = [json.loads(l) for l in fh]
     rng = np.random.default_rng(0)
     rows = [rows[i] for i in rng.permutation(len(rows))]  # a --limit run is a random sample
+    rows = [r for r in rows if split == "dev" or set(r.get("sets", ["band"])) & set(sets)]
     if limit:
         rows = rows[:limit]
+    share = _queue_attack_share()
     todo = [r for r in rows if _event(r).event_id not in done]
     pipe = ThreatPipeline(investigator=investigator)
     n = len(rows) - len(todo)
@@ -281,7 +295,7 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test") -
                 # agent's time budget (MAX_SECONDS), it is the operator's start-up cost.
                 llm_client.chat([{"role": "user", "content": "Reply with OK."}])
                 for r in todo[c:c + CHUNK]:
-                    ev = _event(r)
+                    ev = _event(r, share)
                     wait_until_gpu_is_free(model)
                     t0 = time.perf_counter()
                     res = pipe.investigate(ev)
@@ -294,7 +308,8 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test") -
                         "novelty": r.get("novelty", 0.0),
                         "kept": pol.final_action != "log_only",
                         "final_action": pol.final_action, "classification": res.classification,
-                        "confidence": res.confidence, "llm_error": res.llm_error, "latency_s": round(dt, 2),
+                        "confidence": res.confidence, "attack_likelihood": getattr(res, "attack_likelihood", None),
+                        "llm_error": res.llm_error, "latency_s": round(dt, 2),
                         "llm_calls": res.llm_calls, "tokens": res.tokens, "tools": res.agents_invoked,
                         "evidence_cited": res.evidence_cited, "evidence_supported": res.evidence_supported,
                         "coverage": getattr(res, "coverage", ""), "gaps": getattr(res, "gaps", []),
@@ -307,9 +322,10 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test") -
             time.sleep(5)  # let a job waiting on the GPU lock take its turn
 
 
-def _run_path(investigator: str, model: str, split: str) -> str:
+def _run_path(investigator: str, model: str, split: str, version: str) -> str:
+    """One file per model, split and prompt version, so a resumed run never mixes versions."""
     tag = model.replace(":", "_").replace("/", "_")
-    return os.path.join(RESULTS, f"triage_{investigator}_{tag}{'_dev' if split == 'dev' else ''}.jsonl")
+    return os.path.join(RESULTS, f"triage_{investigator}_{tag}{'_dev' if split == 'dev' else ''}_p{version}.jsonl")
 
 
 # ── report ───────────────────────────────────────────────────────────────────
@@ -327,6 +343,8 @@ RISK = {"malicious": 2.0, "suspicious": 1.0}
 def _risk(r: dict) -> float:
     """Ranker key from the agent's verdict: malicious > suspicious > benign; within a class,
     more confident is riskier, except benign, where less confident is riskier."""
+    if r.get("attack_likelihood") is not None:  # prompt >= 2.1.0 states it directly
+        return float(r["attack_likelihood"])
     c = float(r.get("confidence") or 0.0)
     return RISK.get(r.get("classification"), 0.0) + (c if r.get("classification") in RISK else 1.0 - c)
 
@@ -406,7 +424,7 @@ def report() -> dict:
         with open(path, encoding="utf-8") as fh:
             rows = [json.loads(l) for l in fh if l.strip()]
         name = os.path.basename(path)[len("triage_"):-len(".jsonl")]
-        if path.endswith("_dev.jsonl"):  # APR-021 regression signal, Wednesday only
+        if "_dev_" in name or name.endswith("_dev"):  # APR-021 regression signal, Wednesday only
             att = [r for r in rows if r["y"] == 1]
             out["dev"][name] = {
                 "prompt_versions": sorted({r.get("prompt_version", "") for r in rows}),
@@ -440,11 +458,12 @@ if __name__ == "__main__":
     r.add_argument("--investigator", default="v2", choices=["v1", "v2"])
     r.add_argument("--split", default="test", choices=["test", "dev"])
     r.add_argument("--limit", type=int)
+    r.add_argument("--sets", default="band,learned,novel", help="deferral sets to run, comma-separated")
     sub.add_parser("report")
     a = ap.parse_args()
     if a.cmd == "prepare":
         prepare()
     elif a.cmd == "run":
-        run(a.model, a.investigator, a.limit, a.split)
+        run(a.model, a.investigator, a.limit, a.split, tuple(a.sets.split(",")))
     else:
         report()

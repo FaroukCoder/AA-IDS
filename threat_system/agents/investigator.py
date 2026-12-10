@@ -29,7 +29,8 @@ VALID_CLASSES = ("benign", "suspicious", "malicious")
 # APR-008: the prompt is a versioned artifact; rows record the version and model used.
 # VALIDATED_AGAINST lists models whose dev-set eval (evaluation/triage_eval.py --split dev)
 # passed for this version; a model or prompt change re-runs it (APR-021).
-PROMPT_VERSION = "2.0.0"
+PROMPT_VERSION = "2.1.0"  # 2.1.0: base rate + attack_likelihood + the coverage rule stated
+# (2.0.0 called nearly every Wednesday dev alert "suspicious": no workload saved, flat ranking)
 VALIDATED_AGAINST: tuple[str, ...] = ()
 # APR-011 hard cap, enforced here in code (APR-003), coordinating (APR-023: bounds cost per
 # alert for the operator, not a model gap). Out of budget -> escalate, never silence (APR-017).
@@ -37,14 +38,18 @@ MAX_TURNS = 6
 MAX_SECONDS = 60.0
 
 SYSTEM = (
-    "You are a SOC analyst triaging one network alert. Call tools to gather evidence, "
-    "only the ones you need, then answer with JSON only: "
+    "You are a SOC analyst triaging one network alert that the detectors were unsure about. "
+    "Most alerts in this queue are false alarms; the alert states the measured share of real "
+    "attacks when it is known. Call the tools to gather evidence, then answer with JSON only: "
     '{"classification": "benign|suspicious|malicious", "confidence": 0.0-1.0, '
+    '"attack_likelihood": 0.0-1.0, '
     '"technique": "short name or empty", "recommended_action": "block_ip|alert_admin|log_only|escalate_human", '
     '"reasoning": "two sentences", '
     '"evidence": [{"tool": "tool name", "field": "field name", "value": "value as returned"}]}. '
     "Cite in evidence every fact your verdict relies on, copied exactly from tool output. "
-    "log_only means you are confident the alert is a false alarm."
+    "attack_likelihood is your estimate that this alert is a real attack; it orders the "
+    "analyst's queue. log_only means you are confident the alert is a false alarm, and it is "
+    "accepted only after every offered tool has been called."
 )
 
 
@@ -142,7 +147,9 @@ def _alert_summary(event: Event) -> dict:
             "ports_targeted": event.ports_targeted[:20], "frequency": event.frequency,
             "time_window_s": event.time_window_s,
             "source_scope": "public" if _is_public(event.src_ip) else "private",
-            "detector_score": event.detector_score}
+            "detector_score": event.detector_score,
+            **({"queue_attack_share": event.context["queue_attack_share"]}
+               if "queue_attack_share" in event.context else {})}
 
 
 def _matches(cited: Any, actual: Any) -> bool:
@@ -252,6 +259,7 @@ class InvestigatorAgent:
         result = InvestigatorResult(
             classification=cls if cls in VALID_CLASSES else "unknown",
             confidence=_confidence(verdict.get("confidence")),
+            attack_likelihood=_confidence(verdict["attack_likelihood"]) if "attack_likelihood" in verdict else None,
             technique=str(verdict.get("technique", ""))[:120],
             agents_invoked=list(outputs),
             reasoning=str(verdict.get("reasoning", ""))[:1000],

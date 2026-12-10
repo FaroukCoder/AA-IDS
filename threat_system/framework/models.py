@@ -51,6 +51,7 @@ class InvestigatorResult:
     coverage: str = ""           # "complete" | "partial" ("" = v1, not tracked)
     gaps: list[dict] = field(default_factory=list)
     budget_hit: str = ""         # "time" | "turns" when the per-alert budget ran out
+    attack_likelihood: float | None = None  # v2 ranker key: the model's own estimate, per alert
 
 
 @dataclass

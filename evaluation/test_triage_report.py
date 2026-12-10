@@ -41,3 +41,5 @@ def test_risk_orders_verdicts():
     risk = lambda c, p: t._risk({"classification": c, "confidence": p})
     assert risk("malicious", 0.5) > risk("suspicious", 0.99) > risk("benign", 0.01)
     assert risk("benign", 0.2) > risk("benign", 0.9)  # an unsure "benign" ranks higher
+    # prompt >= 2.1.0: the model's own attack likelihood is the key when present
+    assert t._risk({"classification": "benign", "confidence": 0.9, "attack_likelihood": 0.7}) == 0.7
