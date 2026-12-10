@@ -71,7 +71,24 @@ APR-005). The design decisions and the five pillars behind them are recorded as 
 
 ## 5. Preliminary results
 
-*[to fill after the overnight runs: RQ1 filter and ranker for both models; RQ2 table below; cost.]*
+RQ1, first result (Qwen 2.5 7B, prompt 2.0.0, all 1,081 deferred test-day alerts; every number
+is against a no-AI system showing the same number of alerts):
+
+- **Ranker, small queue: helps.** With room for 25 extra alerts a day from the score band, the
+  agent's order puts 12 attacks in front of the analyst; ordering by the ML score puts 4 (p = 0.04).
+- **Filter on the learned-rule queue: helps.** It keeps 21 of 32 attacks and drops 239 of 372
+  false alarms; at the same workload it catches 15 attacks the no-AI system misses, against 4 the
+  other way (p = 0.02).
+- **Filter on the score band: no gain.** It keeps 64 of 68 attacks but drops only 44 of 336 false
+  alarms (p = 0.18).
+- **Label-free queue: hurts.** It dismissed all 8 port scans, each time citing the ML score of
+  0.0; its tools never say *why* the alert was raised. Ordering by the novelty score finds 17
+  attacks at +100 alerts a day, the agent 9 (p = 0.04). The agent cannot see past its evidence.
+- **Cost:** median 4 s and about 5,000 tokens per alert on one consumer GPU; no budget hits.
+
+These are exact McNemar p-values, uncorrected across 12 comparisons; none survives a Bonferroni
+correction, so they are leads to confirm on UNSW-NB15, not findings. *[Qwen 4 35B-A3B runs in
+progress.]*
 
 RQ2, first result (CIC-IDS2017 Thu-Fri, 404 deferred alerts per rule): the score band sends 68
 attack windows to the agent, the learned rule 32, the label-free rule 23, and each rule reaches
