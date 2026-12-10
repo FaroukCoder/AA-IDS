@@ -23,8 +23,8 @@ first, it puts more than four times as many real attacks in front of them (22 ag
 is allowed to hide alerts, though, it also hides real attacks, so the thesis is about finding
 where the agent actually helps.
 
-Would you be willing to supervise this as my bachelor thesis? If so, I would be glad to set up a
-meeting, in person or online, whatever suits you, to discuss it further.
+Would you be willing to supervise this as my bachelor thesis? If so, I would be glad to set up an
+online meeting at a time that suits you to discuss it further.
 
 Kind regards,
 [Your name]
