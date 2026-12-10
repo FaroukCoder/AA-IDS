@@ -46,6 +46,11 @@ class InvestigatorResult:
     tokens: int = 0
     evidence_cited: int = 0      # facts the verdict quotes from tool output
     evidence_supported: int = 0  # ...that match what the tool actually returned
+    # APR-024 coverage-honest verdict: computed by code from what the tools returned,
+    # never self-reported by the model. gaps: [{"gap", "action", "blocks_dismissal"}].
+    coverage: str = ""           # "complete" | "partial" ("" = v1, not tracked)
+    gaps: list[dict] = field(default_factory=list)
+    budget_hit: str = ""         # "time" | "turns" when the per-alert budget ran out
 
 
 @dataclass

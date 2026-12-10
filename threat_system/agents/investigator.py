@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import time
 from typing import Any, Callable
 
 from ..config.settings import settings
@@ -25,7 +26,15 @@ from ..framework.models import AgentReport, Event, InvestigatorResult
 
 VALID_ACTIONS = ("block_ip", "alert_admin", "log_only", "escalate_human")
 VALID_CLASSES = ("benign", "suspicious", "malicious")
+# APR-008: the prompt is a versioned artifact; rows record the version and model used.
+# VALIDATED_AGAINST lists models whose dev-set eval (evaluation/triage_eval.py --split dev)
+# passed for this version; a model or prompt change re-runs it (APR-021).
+PROMPT_VERSION = "2.0.0"
+VALIDATED_AGAINST: tuple[str, ...] = ()
+# APR-011 hard cap, enforced here in code (APR-003), coordinating (APR-023: bounds cost per
+# alert for the operator, not a model gap). Out of budget -> escalate, never silence (APR-017).
 MAX_TURNS = 6
+MAX_SECONDS = 60.0
 
 SYSTEM = (
     "You are a SOC analyst triaging one network alert. Call tools to gather evidence, "
@@ -62,10 +71,24 @@ class _Tools:
         self.spec: dict[str, tuple[str, str, Callable[[], dict]]] = {
             "port_lookup": ("port_intel", "Service and MITRE technique for each targeted port.",
                             lambda: self._port.fetch(event.ports_targeted[:20])),
-            "whois_lookup": ("whois", "Who owns the source address (typed facts).", self._whois_fn),
-            "dns_lookup": ("dns", "Reverse DNS facts for the source address.", self._dns_fn),
-            "reputation_lookup": ("reputation", "AbuseIPDB reputation of the source address.", self._rep_fn),
         }
+        # External lookups exist only for public sources. The plan-holder (this code, not
+        # the model) declares the ones it cannot run, with the reason (APR-017, APR-024).
+        self.unavailable: dict[str, str] = {}
+        if _is_public(event.src_ip):
+            external = {
+                "whois_lookup": ("whois", "Who owns the source address (typed facts).", self._whois_fn),
+                "dns_lookup": ("dns", "Reverse DNS facts for the source address.", self._dns_fn),
+                "reputation_lookup": ("reputation", "AbuseIPDB reputation of the source address.", self._rep_fn),
+            }
+            for name, entry in external.items():
+                if ctx.get("replay"):
+                    # A lookup today describes the address now, not at capture time.
+                    self.unavailable[name] = "historical replay: live lookups would be anachronistic"
+                elif name == "reputation_lookup" and not settings.abuseipdb_key and rep_tool is None:
+                    self.unavailable[name] = "ABUSEIPDB_KEY not set"
+                else:
+                    self.spec[name] = entry
         if "flow" in ctx:
             self.spec["flow_stats"] = ("flow_stats", "Traffic statistics of the alert window.",
                                        lambda: ctx["flow"])
@@ -98,6 +121,20 @@ class _Tools:
         return [{"type": "function", "function": {"name": n, "description": d,
                                                   "parameters": {"type": "object", "properties": {}}}}
                 for n, (_, d, _) in self.spec.items()]
+
+
+def _gaps(tools: _Tools, outputs: dict[str, dict]) -> list[dict]:
+    """APR-024: what was not examined, as facts recorded by code. An offered tool the model
+    skipped or that failed blocks a dismissal; a source declared unavailable does not (the
+    deployment cannot close it), but stays listed so the verdict reads as partial."""
+    gaps = [{"gap": f"{n} not called", "action": f"call {n}", "blocks_dismissal": True}
+            for n in tools.spec if n not in outputs]
+    gaps += [{"gap": f"{n} failed", "action": f"retry {n}", "blocks_dismissal": True}
+             for n, o in outputs.items() if n in tools.spec and (o.get("fallback") or o.get("error"))]
+    gaps += [{"gap": f"{n} unavailable: {why}", "action": "investigate on live traffic"
+              if why.startswith("historical") else "configure the service", "blocks_dismissal": False}
+             for n, why in tools.unavailable.items()]
+    return gaps
 
 
 def _alert_summary(event: Event) -> dict:
@@ -168,12 +205,19 @@ class InvestigatorAgent:
         outputs: dict[str, dict] = {}
         calls = tokens = 0
         verdict: dict | None = None
-        err = ""
+        err, budget_hit = "", ""
+        deadline = time.monotonic() + MAX_SECONDS
         for turn in range(MAX_TURNS + 1):
             last = turn == MAX_TURNS
+            left = deadline - time.monotonic()
+            if left <= 0:
+                err, budget_hit = f"time budget of {MAX_SECONDS:.0f} s used up", "time"
+                break
             try:
-                reply = llm_client.chat(messages, None if last else tools.schemas())
+                reply = llm_client.chat(messages, None if last else tools.schemas(), timeout=left)
             except Exception as e:  # unreachable model etc.: fail safe below
+                if time.monotonic() >= deadline:
+                    budget_hit = "time"
                 err = f"LLM call failed: {e}"
                 break
             calls += 1
@@ -193,10 +237,15 @@ class InvestigatorAgent:
                 err = str(e)
             break
 
+        gaps = _gaps(tools, outputs)
+        coverage = "partial" if gaps else "complete"
         if verdict is None:
+            if not err and not budget_hit:
+                budget_hit = "turns"
             return InvestigatorResult(reasoning=err or "no verdict", recommended_action="escalate_human",
                                       auto_escalated=True, llm_error=True, agents_invoked=list(outputs),
-                                      injection_signals=tools.signals, llm_calls=calls, tokens=tokens)
+                                      injection_signals=tools.signals, llm_calls=calls, tokens=tokens,
+                                      coverage=coverage, gaps=gaps, budget_hit=budget_hit)
         cited, supported = _check_evidence(verdict.get("evidence"), outputs)
         action = verdict.get("recommended_action")
         cls = str(verdict.get("classification", "unknown")).strip().lower()
@@ -209,6 +258,7 @@ class InvestigatorAgent:
             recommended_action=action if action in VALID_ACTIONS else "escalate_human",
             injection_signals=tools.signals, llm_calls=calls, tokens=tokens,
             evidence_cited=cited, evidence_supported=supported,
+            coverage=coverage, gaps=gaps,
         )
         if result.confidence < settings.min_confidence_to_act or action not in VALID_ACTIONS:
             result.auto_escalated = True

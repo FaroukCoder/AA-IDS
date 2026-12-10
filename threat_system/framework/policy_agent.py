@@ -39,7 +39,21 @@ class PolicyAgent:
         self._policy_file = policy_file
 
     def check(self, result: InvestigatorResult, event: Event) -> PolicyResult:
-        return self._never_silence_confident(self._decide(result, event), event)
+        pr = self._never_silence_confident(self._decide(result, event), event)
+        return self._no_dismissal_with_gaps(pr, result)
+
+    def _no_dismissal_with_gaps(self, pr: PolicyResult, result: InvestigatorResult) -> PolicyResult:
+        """APR-024 post-condition: "looked at half, found nothing" is not a dismissal. If the
+        investigation skipped or lost evidence it could have had (a blocking gap, recorded by
+        code, never by the model), log_only becomes an escalation. Coordinating (APR-023)."""
+        blocking = [g["gap"] for g in result.gaps if g.get("blocks_dismissal")]
+        if pr.final_action != "log_only" or not blocking:
+            return pr
+        return PolicyResult(
+            decision="ESCALATE", original_action=pr.original_action, final_action="escalate_human",
+            reason=f"dismissal with coverage gaps ({'; '.join(blocking)}) (was: {pr.reason})",
+            policy_file=self._policy_file,
+        )
 
     def _never_silence_confident(self, pr: PolicyResult, event: Event) -> PolicyResult:
         """Post-condition over every path above: an alert the detection tier is

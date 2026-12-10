@@ -108,19 +108,20 @@ def _parse_json(text: str) -> dict[str, Any]:
     raise LLMOutputError(f"Failed to parse LLM output as JSON: {text[:200]}")
 
 
-def chat(messages: list[dict], tools: list[dict] | None = None) -> dict[str, Any]:
+def chat(messages: list[dict], tools: list[dict] | None = None, timeout: float | None = None) -> dict[str, Any]:
     """One tool-calling turn (v2 investigator). No cache: every call is real.
 
     Returns {"content": str, "tool_calls": [{"id", "name", "arguments"}], "usage": {...}}.
     """
     client = openai.OpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key,
-                           timeout=settings.llm_timeout)
+                           timeout=timeout or settings.llm_timeout, max_retries=0)
     kwargs: dict[str, Any] = {"model": settings.llm_model, "messages": messages,
                               "temperature": 0, "max_tokens": 2048, "seed": 0}
     if tools:
         kwargs["tools"] = tools
     last: Exception | None = None
-    for attempt in range(3):
+    tries = 1 if timeout else 3  # a budgeted call (APR-011 hard cap) never retries past its deadline
+    for attempt in range(tries):
         with _api_semaphore:
             try:
                 r = client.chat.completions.create(**kwargs)
@@ -131,7 +132,8 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict[str, Any
                 last = e
             except openai.APIConnectionError as e:
                 last = e
-        time.sleep(3 * (attempt + 1))
+        if attempt < tries - 1:
+            time.sleep(3 * (attempt + 1))
     else:
         raise last or LLMOutputError("chat failed")
     m = r.choices[0].message
