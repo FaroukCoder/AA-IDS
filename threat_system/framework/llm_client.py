@@ -38,7 +38,8 @@ def _load_cache() -> dict[str, Any]:
 
 
 def _save_cache(cache: dict[str, Any]) -> None:
-    os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
+    if os.path.dirname(CACHE_PATH):  # os.devnull ("nul" on Windows) has no folder
+        os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
     with open(CACHE_PATH, "w", encoding="utf-8") as f:
         json.dump(cache, f, indent=2)
 

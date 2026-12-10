@@ -113,6 +113,81 @@
       "alerts_per_day": 313.5,
       "recall": 0.4602
     },
+    "band+v1_qwen2.5_7b-instruct_pv1": {
+      "windows_run": 50,
+      "windows_total": 404,
+      "alerts_per_day": 313.5,
+      "recall": 0.4979,
+      "attacks_kept": "10/10",
+      "false_alarms_removed": "0/40",
+      "vs_no_ai": {
+        "agent_only_caught": 0,
+        "score_only_caught": 0,
+        "mcnemar_exact_p": 1.0
+      },
+      "llm_errors": 50,
+      "budget_hits": 0,
+      "partial_coverage": 0,
+      "latency_s_median": 0.28,
+      "latency_s_p95": 0.3,
+      "llm_calls_mean": 0.0,
+      "tokens_mean": 0.0,
+      "citations_supported": "0/0"
+    },
+    "band_no_ai_matched_to_v1_qwen2.5_7b-instruct_pv1": {
+      "alerts_per_day": 313.5,
+      "recall": 0.4979
+    },
+    "learned+v1_qwen2.5_7b-instruct_pv1": {
+      "windows_run": 3,
+      "windows_total": 404,
+      "alerts_per_day": 313.5,
+      "recall": 1.4513,
+      "attacks_kept": "3/3",
+      "false_alarms_removed": "0/0",
+      "vs_no_ai": {
+        "agent_only_caught": 0,
+        "score_only_caught": 0,
+        "mcnemar_exact_p": 1.0
+      },
+      "llm_errors": 3,
+      "budget_hits": 0,
+      "partial_coverage": 0,
+      "latency_s_median": 0.28,
+      "latency_s_p95": 0.29,
+      "llm_calls_mean": 0.0,
+      "tokens_mean": 0.0,
+      "citations_supported": "0/0"
+    },
+    "learned_no_ai_matched_to_v1_qwen2.5_7b-instruct_pv1": {
+      "alerts_per_day": 313.5,
+      "recall": 1.4513
+    },
+    "novel+v1_qwen2.5_7b-instruct_pv1": {
+      "windows_run": 11,
+      "windows_total": 404,
+      "alerts_per_day": 313.5,
+      "recall": 0.4763,
+      "attacks_kept": "2/2",
+      "false_alarms_removed": "0/9",
+      "vs_no_ai": {
+        "agent_only_caught": 0,
+        "score_only_caught": 0,
+        "mcnemar_exact_p": 1.0
+      },
+      "llm_errors": 11,
+      "budget_hits": 0,
+      "partial_coverage": 0,
+      "latency_s_median": 0.29,
+      "latency_s_p95": 0.3,
+      "llm_calls_mean": 0.0,
+      "tokens_mean": 0.0,
+      "citations_supported": "0/0"
+    },
+    "novel_no_ai_matched_to_v1_qwen2.5_7b-instruct_pv1": {
+      "alerts_per_day": 313.5,
+      "recall": 0.4763
+    },
     "band+v2_qwen2.5_7b-instruct_p2.0.0": {
       "windows_run": 404,
       "windows_total": 404,
@@ -187,9 +262,144 @@
     "novel_no_ai_matched_to_v2_qwen2.5_7b-instruct_p2.0.0": {
       "alerts_per_day": 195.5,
       "recall": 0.3038
+    },
+    "band+v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "windows_run": 404,
+      "windows_total": 404,
+      "alerts_per_day": 196.5,
+      "recall": 0.3628,
+      "attacks_kept": "35/68",
+      "false_alarms_removed": "201/336",
+      "vs_no_ai": {
+        "agent_only_caught": 24,
+        "score_only_caught": 15,
+        "mcnemar_exact_p": 0.1996
+      },
+      "llm_errors": 4,
+      "budget_hits": 0,
+      "partial_coverage": 164,
+      "latency_s_median": 9.52,
+      "latency_s_p95": 14.29,
+      "llm_calls_mean": 2.08,
+      "tokens_mean": 2223.6,
+      "citations_supported": "2099/2271"
+    },
+    "band_no_ai_matched_to_v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "alerts_per_day": 196.5,
+      "recall": 0.3363
+    },
+    "learned+v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "windows_run": 404,
+      "windows_total": 404,
+      "alerts_per_day": 269.0,
+      "recall": 0.3245,
+      "attacks_kept": "22/32",
+      "false_alarms_removed": "79/372",
+      "vs_no_ai": {
+        "agent_only_caught": 4,
+        "score_only_caught": 8,
+        "mcnemar_exact_p": 0.3877
+      },
+      "llm_errors": 1,
+      "budget_hits": 0,
+      "partial_coverage": 315,
+      "latency_s_median": 7.82,
+      "latency_s_p95": 11.46,
+      "llm_calls_mean": 2.12,
+      "tokens_mean": 2106.2,
+      "citations_supported": "1793/1872"
+    },
+    "learned_no_ai_matched_to_v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "alerts_per_day": 269.0,
+      "recall": 0.3363
+    },
+    "novel+v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "windows_run": 404,
+      "windows_total": 404,
+      "alerts_per_day": 218.5,
+      "recall": 0.3038,
+      "attacks_kept": "15/23",
+      "false_alarms_removed": "182/381",
+      "vs_no_ai": {
+        "agent_only_caught": 4,
+        "score_only_caught": 6,
+        "mcnemar_exact_p": 0.7539
+      },
+      "llm_errors": 4,
+      "budget_hits": 0,
+      "partial_coverage": 208,
+      "latency_s_median": 8.84,
+      "latency_s_p95": 12.33,
+      "llm_calls_mean": 2.09,
+      "tokens_mean": 2155.6,
+      "citations_supported": "2055/2144"
+    },
+    "novel_no_ai_matched_to_v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "alerts_per_day": 218.5,
+      "recall": 0.3097
     }
   },
   "ranker": {
+    "band+v1_qwen2.5_7b-instruct_pv1": {
+      "+25/day": {
+        "attacks_in_budget_agent": 0,
+        "attacks_in_budget_no_ai": 1,
+        "of_attacks_in_set_run": 10,
+        "mcnemar_exact_p": 1.0
+      },
+      "+50/day": {
+        "attacks_in_budget_agent": 1,
+        "attacks_in_budget_no_ai": 1,
+        "of_attacks_in_set_run": 10,
+        "mcnemar_exact_p": 1.0
+      },
+      "+100/day": {
+        "attacks_in_budget_agent": 4,
+        "attacks_in_budget_no_ai": 4,
+        "of_attacks_in_set_run": 10,
+        "mcnemar_exact_p": 1.0
+      }
+    },
+    "learned+v1_qwen2.5_7b-instruct_pv1": {
+      "+25/day": {
+        "attacks_in_budget_agent": 1,
+        "attacks_in_budget_no_ai": 1,
+        "of_attacks_in_set_run": 3,
+        "mcnemar_exact_p": 1.0
+      },
+      "+50/day": {
+        "attacks_in_budget_agent": 1,
+        "attacks_in_budget_no_ai": 1,
+        "of_attacks_in_set_run": 3,
+        "mcnemar_exact_p": 1.0
+      },
+      "+100/day": {
+        "attacks_in_budget_agent": 1,
+        "attacks_in_budget_no_ai": 1,
+        "of_attacks_in_set_run": 3,
+        "mcnemar_exact_p": 1.0
+      }
+    },
+    "novel+v1_qwen2.5_7b-instruct_pv1": {
+      "+25/day": {
+        "attacks_in_budget_agent": 0,
+        "attacks_in_budget_no_ai": 1,
+        "of_attacks_in_set_run": 2,
+        "mcnemar_exact_p": 1.0
+      },
+      "+50/day": {
+        "attacks_in_budget_agent": 0,
+        "attacks_in_budget_no_ai": 1,
+        "of_attacks_in_set_run": 2,
+        "mcnemar_exact_p": 1.0
+      },
+      "+100/day": {
+        "attacks_in_budget_agent": 0,
+        "attacks_in_budget_no_ai": 1,
+        "of_attacks_in_set_run": 2,
+        "mcnemar_exact_p": 1.0
+      }
+    },
     "band+v2_qwen2.5_7b-instruct_p2.0.0": {
       "+25/day": {
         "attacks_in_budget_agent": 12,
@@ -249,6 +459,66 @@
         "of_attacks_in_set_run": 23,
         "mcnemar_exact_p": 0.0386
       }
+    },
+    "band+v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "+25/day": {
+        "attacks_in_budget_agent": 12,
+        "attacks_in_budget_no_ai": 4,
+        "of_attacks_in_set_run": 68,
+        "mcnemar_exact_p": 0.0574
+      },
+      "+50/day": {
+        "attacks_in_budget_agent": 20,
+        "attacks_in_budget_no_ai": 15,
+        "of_attacks_in_set_run": 68,
+        "mcnemar_exact_p": 0.4244
+      },
+      "+100/day": {
+        "attacks_in_budget_agent": 38,
+        "attacks_in_budget_no_ai": 30,
+        "of_attacks_in_set_run": 68,
+        "mcnemar_exact_p": 0.1516
+      }
+    },
+    "learned+v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "+25/day": {
+        "attacks_in_budget_agent": 14,
+        "attacks_in_budget_no_ai": 4,
+        "of_attacks_in_set_run": 32,
+        "mcnemar_exact_p": 0.0129
+      },
+      "+50/day": {
+        "attacks_in_budget_agent": 22,
+        "attacks_in_budget_no_ai": 5,
+        "of_attacks_in_set_run": 32,
+        "mcnemar_exact_p": 0.0002
+      },
+      "+100/day": {
+        "attacks_in_budget_agent": 27,
+        "attacks_in_budget_no_ai": 12,
+        "of_attacks_in_set_run": 32,
+        "mcnemar_exact_p": 0.0007
+      }
+    },
+    "novel+v2_qwen4_35b-a3b_think-none_p2.0.0": {
+      "+25/day": {
+        "attacks_in_budget_agent": 6,
+        "attacks_in_budget_no_ai": 7,
+        "of_attacks_in_set_run": 23,
+        "mcnemar_exact_p": 1.0
+      },
+      "+50/day": {
+        "attacks_in_budget_agent": 12,
+        "attacks_in_budget_no_ai": 13,
+        "of_attacks_in_set_run": 23,
+        "mcnemar_exact_p": 1.0
+      },
+      "+100/day": {
+        "attacks_in_budget_agent": 13,
+        "attacks_in_budget_no_ai": 17,
+        "of_attacks_in_set_run": 23,
+        "mcnemar_exact_p": 0.2891
+      }
     }
   },
   "dev": {
@@ -285,14 +555,27 @@
       "partial_coverage": 1,
       "latency_s_median": 4.57
     },
-    "v2_qwen4_35b-a3b_think-none_dev_p2.0.0": {
-      "prompt_versions": [],
-      "attacks_kept": "0/0",
-      "false_alarms_removed": "0/0",
+    "v2_qwen4_35b-a3b_dev_p2.0.0": {
+      "prompt_versions": [
+        "2.0.0"
+      ],
+      "attacks_kept": "8/10",
+      "false_alarms_removed": "29/30",
       "llm_errors": 0,
       "budget_hits": 0,
-      "partial_coverage": 0,
-      "latency_s_median": NaN
+      "partial_coverage": 1,
+      "latency_s_median": 17.64
+    },
+    "v2_qwen4_35b-a3b_think-none_dev_p2.0.0": {
+      "prompt_versions": [
+        "2.0.0"
+      ],
+      "attacks_kept": "9/10",
+      "false_alarms_removed": "18/30",
+      "llm_errors": 1,
+      "budget_hits": 0,
+      "partial_coverage": 17,
+      "latency_s_median": 9.86
     }
   }
 }

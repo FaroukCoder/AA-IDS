@@ -151,3 +151,12 @@ def test_clean_content_leaves_plain_text_unchanged():
     """_clean_content must not alter responses that contain no think tags."""
     from ..framework.llm_client import _clean_content
     assert _clean_content('{"ok": true}') == '{"ok": true}'
+
+
+def test_cache_can_be_disabled_with_devnull(monkeypatch):
+    # triage_eval points the v1 cache at os.devnull; on Windows that is "nul", which has no folder.
+    import os
+    from ..framework import llm_client
+    monkeypatch.setattr(llm_client, "CACHE_PATH", os.devnull)
+    llm_client._save_cache({"k": 1})
+    assert llm_client._load_cache() == {}

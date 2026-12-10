@@ -34,7 +34,7 @@ PROMPT_VERSION = "2.0.0"  # shipped: 2.1.0 and 2.2.0 failed the dev gate (below)
 #   2.0.0  kept 10/10, removed 2/30   (baseline: calls nearly everything "suspicious")
 #   2.1.0  kept  7/10, removed 19/30  REJECTED: the stated base rate made it dismiss attacks
 #   2.2.0  kept  5/10, removed 13/30  REJECTED: asking for a likelihood also tipped it to dismiss
-VALIDATED_AGAINST: tuple[str, ...] = ("qwen2.5:7b-instruct",)
+VALIDATED_AGAINST: tuple[str, ...] = ("qwen2.5:7b-instruct", "qwen4:35b-a3b")  # qwen4 at thinking "none" (ADR-0010)
 # APR-011 hard cap, enforced here in code (APR-003), coordinating (APR-023: bounds cost per
 # alert for the operator, not a model gap). Out of budget -> escalate, never silence (APR-017).
 MAX_TURNS = 6
