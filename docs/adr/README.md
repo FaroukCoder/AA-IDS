@@ -25,6 +25,7 @@ by ID from PROMPTARCH (APR-NNN, https://github.com/promptware-works/promptarch).
 | [0002](0002-never-silence-confident-alerts.md) | A confident alert can never end as log_only, whatever the AI says | 1 |
 | [0003](0003-quarantine-attacker-text.md) | Dual-LLM quarantine: the deciding model gets typed facts only | 2 |
 | [0004](0004-numbers-from-public-datasets.md) | Accuracy numbers only from public datasets; the Docker range is for live, edge and injection tests | 4 |
-| [0005](0005-learned-deferral.md) | A learned deferral rule picks which alerts go to the agent | 3, 4 |
+| [0005](0005-learned-deferral.md) | A learned deferral rule picks which alerts go to the agent (first result: negative) | 3, 4 |
 | [0006](0006-local-models.md) | Local models only (Qwen 4 main, Qwen 2.5 reference) | 5 |
 | [0007](0007-agent-roles-and-budget.md) | The agent is tested as filter and as ranker, under a 6-turn / 60 s budget | 1, 3, 4 |
+| [0008](0008-no-live-lookups-in-replay.md) | No live WHOIS/DNS/reputation lookups when replaying a 2017 dataset | 4 |

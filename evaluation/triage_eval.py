@@ -256,6 +256,9 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test") -
     with open(out, "a", encoding="utf-8") as fh:
         for c in range(0, len(todo), CHUNK):
             with gpu_job(model):
+                # Load the model before the clock starts: loading a 36 GB model is not the
+                # agent's time budget (MAX_SECONDS), it is the operator's start-up cost.
+                llm_client.chat([{"role": "user", "content": "Reply with OK."}])
                 for r in todo[c:c + CHUNK]:
                     ev = _event(r)
                     wait_until_gpu_is_free(model)
@@ -376,12 +379,22 @@ def report() -> dict:
     sys_ = {name: {"alerts_per_day": round(setup[name]["alerts"] / days, 1),
                    "recall": round(setup[name]["tp"] / attacks, 4)} for name in ("strict", "loose")}
     out = {"setup": setup, "systems": sys_, "ranker": {}}
+    out["dev"] = {}
     for path in sorted(glob.glob(os.path.join(RESULTS, "triage_v*_*.jsonl"))):
-        if path.endswith("_dev.jsonl"):
-            continue
         with open(path, encoding="utf-8") as fh:
             rows = [json.loads(l) for l in fh if l.strip()]
         name = os.path.basename(path)[len("triage_"):-len(".jsonl")]
+        if path.endswith("_dev.jsonl"):  # APR-021 regression signal, Wednesday only
+            att = [r for r in rows if r["y"] == 1]
+            out["dev"][name] = {
+                "prompt_versions": sorted({r.get("prompt_version", "") for r in rows}),
+                "attacks_kept": f"{sum(r['kept'] for r in att)}/{len(att)}",
+                "false_alarms_removed": f"{sum(not r['kept'] for r in rows if r['y'] == 0)}/{len(rows) - len(att)}",
+                "llm_errors": sum(bool(r["llm_error"]) for r in rows),
+                "budget_hits": sum(bool(r.get("budget_hit")) for r in rows),
+                "partial_coverage": sum(r.get("coverage") == "partial" for r in rows),
+                "latency_s_median": round(float(np.median([r["latency_s"] for r in rows])), 2)}
+            continue
         for set_name, key in (("band", "ml_score"), ("learned", "defer_score")):
             rs = [r for r in rows if set_name in r.get("sets", ["band"])]
             if not rs or set_name not in setup:
@@ -392,7 +405,7 @@ def report() -> dict:
             out["ranker"][f"{set_name}+{name}"] = _ranker(rs, setup[set_name]["alerts"], setup, key)
     with open(os.path.join(RESULTS, "triage_cic.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=2)
-    print(json.dumps({"systems": sys_, "ranker": out["ranker"]}, indent=2))
+    print(json.dumps({"systems": sys_, "ranker": out["ranker"], "dev": out["dev"]}, indent=2))
     return out
 
 
