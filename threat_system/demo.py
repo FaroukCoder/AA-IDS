@@ -56,6 +56,10 @@ pipeline = ThreatPipeline(
 event = demo_scenario()
 display.render_stage("event", event)
 
+from threat_system.framework.llm_client import warm_up
+print(f"[Loading {settings.llm_model}; the first load takes about 2 minutes...]")
+if not warm_up():
+    print("[Model not reachable yet; the investigation may escalate on timeout.]")
 print("\n[Running full pipeline...]\n")
 ws_server.run_started(event.event_id)
 action = pipeline.run_event(event)

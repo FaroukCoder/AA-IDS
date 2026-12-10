@@ -26,6 +26,11 @@ def main() -> None:
 
     from .visualizer.ws_server import start_server, register_run_handler
     from .main import _run_pipeline_for_web
+    from .framework.llm_client import warm_up
+
+    console.print(f"[dim]Loading {settings.llm_model} (the first load takes about 2 minutes)...[/dim]")
+    if not warm_up():
+        console.print("[yellow]Model not reachable yet; the first alerts may escalate on timeout.[/yellow]")
 
     start_server()
     register_run_handler(_run_pipeline_for_web)

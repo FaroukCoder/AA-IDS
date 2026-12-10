@@ -160,3 +160,14 @@ def test_cache_can_be_disabled_with_devnull(monkeypatch):
     monkeypatch.setattr(llm_client, "CACHE_PATH", os.devnull)
     llm_client._save_cache({"k": 1})
     assert llm_client._load_cache() == {}
+
+
+def test_warm_up_reports_whether_the_model_answered(monkeypatch):
+    from ..framework import llm_client
+    monkeypatch.setattr(llm_client, "chat", lambda *a, **k: {"content": "OK"})
+    assert llm_client.warm_up() is True
+
+    def down(*a, **k):
+        raise ConnectionError("ollama not running")
+    monkeypatch.setattr(llm_client, "chat", down)
+    assert llm_client.warm_up() is False

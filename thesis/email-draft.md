@@ -1,13 +1,13 @@
 # Email draft to the professor
 
 Send from your university address. Attach `proposal.pdf` (export of `thesis/proposal.md`).
-Fill the [brackets]. Keep it this short: the proposal carries the detail.
+Fill your name and student number below. Keep it this short: the proposal carries the detail.
 
 ---
 
 **Subject:** Bachelor thesis supervision: agentic intrusion detection (follow-up to our conversation)
 
-Dear Professor [Name],
+Dear Professor Rubel,
 
 When we spoke about my security project from last semester, you said you would be open to
 supervising it as my bachelor thesis. I have since turned it into a concrete proposal, attached

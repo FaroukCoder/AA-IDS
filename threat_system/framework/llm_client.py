@@ -156,6 +156,16 @@ def chat(messages: list[dict], tools: list[dict] | None = None, timeout: float |
                       "completion": getattr(u, "completion_tokens", 0) or 0}}
 
 
+def warm_up() -> bool:
+    """Load the model before the first alert, so load time (about 1.5 min for Qwen 4) is never
+    charged to the 60 s per-alert budget. False if the model could not be reached."""
+    try:
+        chat([{"role": "user", "content": "Reply with OK."}], timeout=settings.llm_timeout)
+        return True
+    except Exception:
+        return False
+
+
 def parse_json(text: str) -> dict[str, Any]:
     return _parse_json(_clean_content(text))
 
