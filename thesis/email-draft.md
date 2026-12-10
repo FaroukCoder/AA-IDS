@@ -1,6 +1,6 @@
 # Email to Professor Rubel
 
-Send from your university address. Attach `proposal.pdf` (in this folder).
+Send from your university address. Attach `AA-IDS-summary.pdf` (in this folder).
 Fill in your name and student number at the bottom.
 
 ---
@@ -10,8 +10,8 @@ Fill in your name and student number at the bottom.
 Dear Professor Rubel,
 
 When we spoke about my security project from last semester, you said you would be open to
-supervising it as my bachelor thesis. I have now turned it into a proposal, which I have attached
-(about two pages), and built a first working version.
+supervising it as my bachelor thesis. I have since built a first working version, and attached a
+short summary of where it stands (two pages).
 
 The idea is simple: AI agents are too slow and expensive to check every network alert, so my
 system lets cheap rules handle most of the traffic and sends only the uncertain alerts to a local
