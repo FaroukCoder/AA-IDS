@@ -1,6 +1,6 @@
 # AA-IDS: Where the Project Stands
 
-*Short summary for Professor Rubel, December 2026*
+*Short summary for Professor Daher, December 2026*
 
 ## What it is
 
