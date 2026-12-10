@@ -93,7 +93,10 @@ rule found, each time citing the ML score of 0.0, because no tool says *why* an 
 Qwen 4 kept 5 of the 8.
 
 **Cost** on one consumer GPU: median 4 s and about 5,000 tokens per alert for Qwen 2.5, 9 s and
-about 2,200 tokens for Qwen 4 (thinking off, chosen on the dev set); no budget hits.
+about 2,200 tokens for Qwen 4 (thinking off, chosen on the dev set); no budget hits. On a
+50-alert sample, last semester's multi-agent design (v1) took twice as long per alert as the
+single tool-calling agent with the same model (8 s vs 4 s) and removed fewer false alarms (2 of 40
+vs 8 of 40).
 
 The p-values are exact McNemar tests, uncorrected across 24 comparisons. Only the two Qwen 4
 learned-rule results survive a Bonferroni correction (threshold 0.002); the rest are leads to
