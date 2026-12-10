@@ -71,24 +71,34 @@ APR-005). The design decisions and the five pillars behind them are recorded as 
 
 ## 5. Preliminary results
 
-RQ1, first result (Qwen 2.5 7B, prompt 2.0.0, all 1,081 deferred test-day alerts; every number
-is against a no-AI system showing the same number of alerts):
+RQ1, first result (prompt 2.0.0, all 1,081 deferred test-day alerts per model; every number is
+against a no-AI system that shows the analyst the same number of alerts, ordered by the
+sentinel's own score):
 
-- **Ranker, small queue: helps.** With room for 25 extra alerts a day from the score band, the
-  agent's order puts 12 attacks in front of the analyst; ordering by the ML score puts 4 (p = 0.04).
-- **Filter on the learned-rule queue: helps.** It keeps 21 of 32 attacks and drops 239 of 372
-  false alarms; at the same workload it catches 15 attacks the no-AI system misses, against 4 the
-  other way (p = 0.02).
-- **Filter on the score band: no gain.** It keeps 64 of 68 attacks but drops only 44 of 336 false
-  alarms (p = 0.18).
-- **Label-free queue: hurts.** It dismissed all 8 port scans, each time citing the ML score of
-  0.0; its tools never say *why* the alert was raised. Ordering by the novelty score finds 17
-  attacks at +100 alerts a day, the agent 9 (p = 0.04). The agent cannot see past its evidence.
-- **Cost:** median 4 s and about 5,000 tokens per alert on one consumer GPU; no budget hits.
+**As a ranker, the agent helps.** Attacks put in front of the analyst with room for extra alerts:
 
-These are exact McNemar p-values, uncorrected across 12 comparisons; none survives a Bonferroni
-correction, so they are leads to confirm on UNSW-NB15, not findings. *[Qwen 4 35B-A3B runs in
-progress.]*
+| Queue, extra alerts per day | Qwen 2.5 7B | Qwen 4 35B-A3B | No AI |
+|---|---|---|---|
+| Score band, +25 | 12 (p = 0.04) | 12 (p = 0.06) | 4 |
+| Learned rule, +50 | 10 (p = 0.30) | **22 (p = 0.0002)** | 5 |
+| Learned rule, +100 | 23 (p = 0.02) | **27 (p = 0.0007)** | 12 |
+| Label-free rule, +100 | 9 (p = 0.04, worse) | 13 (p = 0.29) | 17 |
+
+**As a filter, it is not safe.** Qwen 4 removes 201 of 336 false alarms on the score band but
+also silences 33 of 68 attacks; Qwen 2.5 keeps 64 of 68 attacks but removes only 44 false
+alarms. Neither beats the no-AI system at equal workload on the score band (p = 0.18, 0.20).
+
+**The agent cannot see past its evidence.** Qwen 2.5 dismissed all 8 port scans the label-free
+rule found, each time citing the ML score of 0.0, because no tool says *why* an alert was raised.
+Qwen 4 kept 5 of the 8.
+
+**Cost** on one consumer GPU: median 4 s and about 5,000 tokens per alert for Qwen 2.5, 9 s and
+about 2,200 tokens for Qwen 4 (thinking off, chosen on the dev set); no budget hits.
+
+The p-values are exact McNemar tests, uncorrected across 24 comparisons. Only the two Qwen 4
+learned-rule results survive a Bonferroni correction (threshold 0.002); the rest are leads to
+confirm on UNSW-NB15. So the first answer to the title question: the agent belongs **after** the
+sentinel, as a ranker of what the analyst reads first, not as a filter that silences alerts.
 
 RQ2, first result (CIC-IDS2017 Thu-Fri, 404 deferred alerts per rule): the score band sends 68
 attack windows to the agent, the learned rule 32, the label-free rule 23, and each rule reaches

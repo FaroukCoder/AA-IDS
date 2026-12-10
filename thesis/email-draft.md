@@ -22,14 +22,12 @@ coverage-honest verdicts (APR-024), and a fixed evaluation set that every prompt
 pass first (APR-021). That last gate already rejected two of my own prompt changes.
 
 First results on the corrected CIC-IDS2017 dataset, at equal analyst workload:
-- As a ranker on a small queue, the agent put 3 times as many attacks in front of the analyst
-  as ordering by the ML score (12 vs 4).
-- It fails where its tools hide the evidence: it dismissed every port scan a novelty detector
-  found, because it only saw the ML score.
+- As a ranker, the agent (Qwen 4, run locally) put 22 attacks in front of the analyst where
+  the sentinel's own ordering put 5, at the same workload (p = 0.0002).
+- As a filter it is not safe: removing false alarms also silenced about half the attacks.
 - A deferral rule learned on one day's attacks did not transfer to new attack types.
 
-These are from a 7B model and still need confirming on a second dataset; the larger Qwen 4
-runs are in progress. [Update these lines when the Qwen 4 results are in.]
+These still need confirming on a second dataset, which is part of the plan.
 
 Would you be willing to supervise this as my bachelor thesis? I would be glad to come by during
 your office hours, or to adjust the scope to what you think fits.
