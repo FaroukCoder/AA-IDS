@@ -29,29 +29,26 @@ VALID_CLASSES = ("benign", "suspicious", "malicious")
 # APR-008: the prompt is a versioned artifact; rows record the version and model used.
 # VALIDATED_AGAINST lists models whose dev-set eval (evaluation/triage_eval.py --split dev)
 # passed for this version; a model or prompt change re-runs it (APR-021).
-PROMPT_VERSION = "2.2.0"
+PROMPT_VERSION = "2.0.0"  # shipped: 2.1.0 and 2.2.0 failed the dev gate (below)
 # Dev-set history (ADR-0009 gate, Qwen 2.5 7B, Wednesday, 10 attacks / 30 false alarms):
 #   2.0.0  kept 10/10, removed 2/30   (baseline: calls nearly everything "suspicious")
 #   2.1.0  kept  7/10, removed 19/30  REJECTED: the stated base rate made it dismiss attacks
-#   2.2.0  2.0.0 + attack_likelihood (ranker key) + the coverage rule stated; no base rate
-VALIDATED_AGAINST: tuple[str, ...] = ()
+#   2.2.0  kept  5/10, removed 13/30  REJECTED: asking for a likelihood also tipped it to dismiss
+VALIDATED_AGAINST: tuple[str, ...] = ("qwen2.5:7b-instruct",)
 # APR-011 hard cap, enforced here in code (APR-003), coordinating (APR-023: bounds cost per
 # alert for the operator, not a model gap). Out of budget -> escalate, never silence (APR-017).
 MAX_TURNS = 6
 MAX_SECONDS = 60.0
 
 SYSTEM = (
-    "You are a SOC analyst triaging one network alert that the detectors were unsure about. "
-    "Call the tools to gather evidence, then answer with JSON only: "
+    "You are a SOC analyst triaging one network alert. Call tools to gather evidence, "
+    "only the ones you need, then answer with JSON only: "
     '{"classification": "benign|suspicious|malicious", "confidence": 0.0-1.0, '
-    '"attack_likelihood": 0.0-1.0, '
     '"technique": "short name or empty", "recommended_action": "block_ip|alert_admin|log_only|escalate_human", '
     '"reasoning": "two sentences", '
     '"evidence": [{"tool": "tool name", "field": "field name", "value": "value as returned"}]}. '
     "Cite in evidence every fact your verdict relies on, copied exactly from tool output. "
-    "attack_likelihood is your estimate that this alert is a real attack; it orders the "
-    "analyst's queue. log_only means you are confident the alert is a false alarm, and it is "
-    "accepted only after every offered tool has been called."
+    "log_only means you are confident the alert is a false alarm."
 )
 
 

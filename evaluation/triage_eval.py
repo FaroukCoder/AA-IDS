@@ -315,6 +315,7 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test",
                         "coverage": getattr(res, "coverage", ""), "gaps": getattr(res, "gaps", []),
                         "budget_hit": getattr(res, "budget_hit", ""),
                         "model": model, "investigator": investigator,
+                        "reasoning_effort": settings.llm_reasoning_effort,
                         "prompt_version": getattr(inv, "PROMPT_VERSION", "") if investigator == "v2" else "v1",
                         "reasoning": res.reasoning[:400]}) + "\n")
                     fh.flush()
@@ -324,7 +325,10 @@ def run(model: str, investigator: str, limit: int | None, split: str = "test",
 
 def _run_path(investigator: str, model: str, split: str, version: str) -> str:
     """One file per model, split and prompt version, so a resumed run never mixes versions."""
+    from threat_system.config.settings import settings
     tag = model.replace(":", "_").replace("/", "_")
+    if settings.llm_reasoning_effort:
+        tag += f"_think-{settings.llm_reasoning_effort}"
     return os.path.join(RESULTS, f"triage_{investigator}_{tag}{'_dev' if split == 'dev' else ''}_p{version}.jsonl")
 
 
