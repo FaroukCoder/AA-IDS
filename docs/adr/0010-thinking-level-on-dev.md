@@ -1,0 +1,8 @@
+# Qwen 4's thinking level is chosen on the dev set, not by taste
+
+Qwen 4 defaults to "high" thinking. A one-alert probe measured 16 s with thinking off, 20 s low and
+26 s at the default, all inside the 60 s budget (model load, ~2 min, is excluded by an untimed
+warm-up). Two levels go through the Wednesday dev set with prompt 2.0.0: "none" and the default.
+Rule, fixed before the runs: pick the level that keeps more dev attacks; on a tie, the one that
+removes more dev false alarms; on a tie, the cheaper ("none"). Thinking level is recorded in every
+result row and file name.

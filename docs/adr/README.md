@@ -30,3 +30,4 @@ by ID from PROMPTARCH (APR-NNN, https://github.com/promptware-works/promptarch).
 | [0007](0007-agent-roles-and-budget.md) | The agent is tested as filter and as ranker, under a 6-turn / 60 s budget | 1, 3, 4 |
 | [0008](0008-no-live-lookups-in-replay.md) | No live WHOIS/DNS/reputation lookups when replaying a 2017 dataset | 4 |
 | [0009](0009-prompt-gate.md) | A prompt version ships only if it does not regress on the Wednesday dev set | 4 |
+| [0010](0010-thinking-level-on-dev.md) | Qwen 4 thinking level picked on the dev set by a rule fixed in advance | 4 |

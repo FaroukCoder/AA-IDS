@@ -1,0 +1,7 @@
+load+first reply 121.3s
+[none] tiny: 0.4s completion=2 content='OK'
+[none] alert: 16.4s calls=2 tokens=2179 cls=malicious lik=None err=False 'The traffic pattern shows a one-way scan or SYN flood: 359 flows all targeting p'
+[low] tiny: 0.7s completion=17 content='OK'
+[low] alert: 19.6s calls=2 tokens=2379 cls=suspicious lik=None err=False 'The ML detector rates this window as highly normal (score 0.01, with 6.07% of no'
+[default] tiny: 0.7s completion=17 content='OK'
+[default] alert: 25.5s calls=2 tokens=2705 cls=suspicious lik=None err=False 'The traffic pattern is anomalous — 359 one-way flows to port 80 with zero backwa'
